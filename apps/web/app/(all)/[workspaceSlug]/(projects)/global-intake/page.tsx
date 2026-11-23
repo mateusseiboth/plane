@@ -27,12 +27,14 @@ import {
   readAba,
   readAbaPadraoDaTriagemGlobal,
   readAbaDaSolicitacao,
-  readAbaDaTriagemDoSistema,
   readMensagemDaListaVazia,
 } from "@/components/inbox/global/abas-da-triagem-global";
 import { readRotuloDaTriagem } from "@/components/inbox/global/rotulo-da-triagem";
 import { EInboxIssueCurrentTab } from "@plane/types";
 import { buildLinhaDaSolicitacao } from "@/components/inbox/global/linha-da-solicitacao";
+import { GavetaDaSolicitacao } from "@/components/inbox/global/gaveta-da-solicitacao";
+import { buildSolicitacaoAberta, type SolicitacaoAberta } from "@/components/inbox/global/modo-da-gaveta";
+import { useRealtimeRefetch } from "@/hooks/use-realtime";
 
 const ABA_DA_TRIAGEM_DO_SISTEMA: Record<string, EInboxIssueCurrentTab> = {
   open: EInboxIssueCurrentTab.OPEN,
@@ -86,6 +88,9 @@ function GlobalIntakePage() {
   const statusFilter = abaEscolhida ?? readAbaPadraoDaTriagemGlobal(can);
   const [allIntakes, setAllIntakes] = useState<any[]>([]);
   const [loadingAll, setLoadingAll] = useState(false);
+  // A solicitação abre numa gaveta por cima da lista, sem trocar de tela.
+  const [solicitacaoAberta, setSolicitacaoAberta] = useState<SolicitacaoAberta | null>(null);
+  const [versaoDaLista, setVersaoDaLista] = useState(0);
 
   useEffect(() => {
     // Sem a função carregada a aba padrão ainda não é conhecida.
@@ -95,7 +100,13 @@ function GlobalIntakePage() {
       .list(workspaceSlug.toString(), statusFilter)
       .then(setAllIntakes)
       .finally(() => setLoadingAll(false));
-  }, [workspaceSlug, activeProject, statusFilter, isAcoesLoading]);
+  }, [workspaceSlug, activeProject, statusFilter, isAcoesLoading, versaoDaLista]);
+
+  // Aceitar, recusar ou marcar atendido na gaveta tira a linha da aba: a lista acompanha.
+  useRealtimeRefetch(
+    (e) => e.entity === "intake" || e.entity === "issue",
+    () => setVersaoDaLista((versao) => versao + 1)
+  );
 
   return (
     <div className="flex h-full w-full overflow-hidden">
@@ -212,10 +223,14 @@ function GlobalIntakePage() {
                 allIntakes.map((intake: any) => {
                   const linha = buildLinhaDaSolicitacao(intake);
                   return (
-                    <Link
+                    <button
+                      type="button"
                       key={intake.id}
-                      href={`/${workspaceSlug}/global-intake/?projectId=${intake.project?.id}&inboxIssueId=${intake.issue?.id}&currentTab=${readAbaDaTriagemDoSistema(intake.status)}`}
-                      className="flex items-center gap-3 border-b border-subtle px-6 py-3 transition-colors hover:bg-surface-2"
+                      onClick={() => setSolicitacaoAberta(buildSolicitacaoAberta(intake))}
+                      className={cn(
+                        "flex w-full items-center gap-3 border-b border-subtle px-6 py-3 text-left transition-colors hover:bg-surface-2",
+                        solicitacaoAberta?.issueId === intake.issue?.id && "bg-surface-2"
+                      )}
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -239,13 +254,21 @@ function GlobalIntakePage() {
                         {linha.ondeEsta && <p className="mt-0.5 text-11 text-tertiary">{linha.ondeEsta}</p>}
                       </div>
                       <span className="shrink-0 text-11 text-tertiary">{calculateTimeAgo(intake.created_at)}</span>
-                    </Link>
+                    </button>
                   );
                 })}
             </div>
           </div>
         )}
       </div>
+      {solicitacaoAberta && workspaceSlug && (
+        <GavetaDaSolicitacao
+          key={solicitacaoAberta.issueId}
+          workspaceSlug={workspaceSlug.toString()}
+          solicitacao={solicitacaoAberta}
+          onClose={() => setSolicitacaoAberta(null)}
+        />
+      )}
     </div>
   );
 }
