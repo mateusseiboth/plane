@@ -10,13 +10,16 @@ O script da raiz executa a receita abaixo inteira, de ponta a ponta, a partir da
 máquina de desenvolvimento (na branch que vai subir, normalmente `preview`):
 
 ```bash
-SSHPASS='<senha do root>' ./deploy-homolog.sh             # tudo
-SSHPASS='<senha do root>' ./deploy-homolog.sh up check    # só algumas etapas
+./deploy-homolog.sh                                       # tudo
+./deploy-homolog.sh up check                              # só algumas etapas
+SSHPASS='<senha do root>' ./deploy-homolog.sh             # senha só neste comando
 ```
 
 Etapas, nesta ordem: `backup sync deps packages web admin live images up migrate check`.
 Cada uma é idempotente; se uma falhar, corrija e rode dali em diante. A senha
-**nunca** vai para arquivo nem para commit: só na variável `SSHPASS` do comando.
+**nunca** vai para o repositório nem para commit. Sem `SSHPASS` no comando, o script
+lê `~/.config/plane/deploy.env` (fora do repositório, `chmod 600`, uma linha
+`SSHPASS='...'`; outro caminho em `DEPLOY_ENV`).
 Um deploy completo leva ~25 min (os builds do web e das imagens dominam).
 
 > **Agentes com o hook do rtk:** o hook reescreve `rsync`, `git`, `grep`, `cat`

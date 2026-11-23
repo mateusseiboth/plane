@@ -14,7 +14,13 @@ HOST="${DEPLOY_HOST:-10.1.2.12}"
 DIR="${DEPLOY_DIR:-/root/plane}"
 ALL_STEPS=(backup sync deps packages web admin live images up migrate check)
 
-[ -n "${SSHPASS:-}" ] || { echo "Defina SSHPASS com a senha do root de $HOST." >&2; exit 1; }
+# Sem SSHPASS no comando, vale o arquivo local de quem faz o deploy (fora do
+# repositório, permissão 600). A senha nunca entra no repositório.
+DEPLOY_ENV="${DEPLOY_ENV:-$HOME/.config/plane/deploy.env}"
+# shellcheck source=/dev/null
+[ -n "${SSHPASS:-}" ] || [ ! -r "$DEPLOY_ENV" ] || . "$DEPLOY_ENV"
+export SSHPASS
+[ -n "${SSHPASS:-}" ] || { echo "Defina SSHPASS com a senha do root de $HOST, ou grave SSHPASS='...' em $DEPLOY_ENV (chmod 600)." >&2; exit 1; }
 command -v sshpass >/dev/null || { echo "Instale o sshpass." >&2; exit 1; }
 
 SSH=(sshpass -e ssh -o StrictHostKeyChecking=no "root@$HOST")
