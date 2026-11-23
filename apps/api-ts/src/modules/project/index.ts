@@ -4,7 +4,8 @@ import prisma from "@db";
 import { paginate } from "@utils/pagination";
 import { publishRealtime } from "@utils/realtime";
 import { AUDIT_ACTIONS, AUDIT_ENTITIES, recordAudit } from "@utils/audit";
-import { buildNumerosDaSolicitacao, formatNumeroDoChamado } from "@utils/numero-do-chamado";
+import { buildNumerosDaSolicitacao } from "@utils/numero-do-chamado";
+import { INCLUDE_DO_CHAMADO_DA_SOLICITACAO, serializeSolicitacao } from "@modules/solicitacao/solicitacao.serialize";
 import {
   getProjectOrFail,
   getWorkspaceOrFail,
@@ -552,7 +553,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
         where: iiWhere,
         skip,
         take: perPage + 1,
-        include: { issue: { include: { state: { select: { id: true, group: true } } } } },
+        include: { issue: { include: INCLUDE_DO_CHAMADO_DA_SOLICITACAO } },
         orderBy: { createdAt: "desc" },
       }),
       prisma.intakeIssue.count({ where: iiWhere }),
@@ -575,7 +576,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
         where: { projectId: project_id, stateId: triageState.id, deletedAt: null, isDraft: false },
         take: perPage,
         orderBy: { createdAt: "desc" },
-        include: { state: { select: { group: true } } },
+        include: INCLUDE_DO_CHAMADO_DA_SOLICITACAO,
       });
       return {
         total_count: issues.length,
@@ -584,27 +585,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
         prev_cursor: `${perPage}:0:1`,
         next_page_results: false,
         prev_page_results: false,
-        results: issues.map((i: any) => ({
-          id: i.id,
-          status: -2,
-          snoozed_till: null,
-          duplicate_to: undefined,
-          source: "IN_APP",
-          created_by: i.createdById,
-          issue: {
-            id: i.id,
-            name: i.name,
-            state_id: i.stateId,
-            priority: i.priority,
-            project_id: i.projectId,
-            workspace_id: i.workspaceId,
-            sequence_id: i.sequenceId,
-            ticket_number: formatNumeroDoChamado(i),
-            description_html: i.descriptionHtml ?? "<p></p>",
-            created_at: i.createdAt?.toISOString(),
-            updated_at: i.updatedAt?.toISOString(),
-          },
-        })),
+        results: issues.map((i) => serializeSolicitacao(i, null, -2)),
       };
     }
 
@@ -618,33 +599,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
       prev_cursor: `${perPage}:${Math.max(0, page - 1)}:1`,
       next_page_results: hasNext,
       prev_page_results: page > 0,
-      results: pageItems
-        .map((ii: any) => {
-          const i = ii.issue;
-          if (!i) return null;
-          return {
-            id: i.id,
-            status: ii.status ?? -2,
-            snoozed_till: ii.snoozeTill ?? null,
-            duplicate_to: ii.duplicateOf ?? undefined,
-            source: ii.source ?? "IN_APP",
-            created_by: i.createdById,
-            issue: {
-              id: i.id,
-              name: i.name,
-              state_id: i.stateId,
-              priority: i.priority,
-              project_id: i.projectId,
-              workspace_id: i.workspaceId,
-              sequence_id: i.sequenceId,
-              ticket_number: formatNumeroDoChamado(i),
-              description_html: i.descriptionHtml ?? "<p></p>",
-              created_at: i.createdAt?.toISOString(),
-              updated_at: i.updatedAt?.toISOString(),
-            },
-          };
-        })
-        .filter(Boolean),
+      results: pageItems.flatMap((ii) => (ii.issue ? [serializeSolicitacao(ii.issue, ii, ii.status ?? -2)] : [])),
     };
   })
 
@@ -709,13 +664,13 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
       await getProjectOrFail(ws.id, project_id, user.id);
       const issue = await prisma.issue.findFirst({
         where: { id: inbox_id, projectId: project_id, deletedAt: null },
-        include: { state: { select: { group: true } }, entity: { select: { id: true, name: true } } },
+        include: INCLUDE_DO_CHAMADO_DA_SOLICITACAO,
       });
       if (!issue) {
         set.status = 404;
         return { detail: "Não encontrado." };
       }
-      const ii = (await prisma.intakeIssue.findFirst({ where: { issueId: inbox_id, deletedAt: null } })) as any;
+      const ii = await prisma.intakeIssue.findFirst({ where: { issueId: inbox_id, deletedAt: null } });
       const stateGroup = issue.state?.group ?? "triage";
       const derivedStatus = stateGroup === "triage" ? -2 : stateGroup === "cancelled" ? -1 : 1;
       const status = ii ? ii.status : derivedStatus;
@@ -729,30 +684,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
         headers,
         metadata: { project_id, sequence_id: issue.sequenceId },
       });
-      return {
-        id: issue.id,
-        status,
-        snoozed_till: ii?.snoozeTill ?? null,
-        duplicate_to: ii?.duplicateOf ?? undefined,
-        source: ii?.source ?? "IN_APP",
-        created_by: issue.createdById,
-        issue: {
-          id: issue.id,
-          name: issue.name,
-          state_id: issue.stateId,
-          priority: issue.priority,
-          project_id: issue.projectId,
-          workspace_id: issue.workspaceId,
-          sequence_id: issue.sequenceId,
-          ticket_number: formatNumeroDoChamado(issue),
-          description_html: issue.descriptionHtml ?? "<p></p>",
-          // A triagem mostra (e corrige) de que entidade é o pedido.
-          entity_id: issue.entityId,
-          entity: issue.entity ? { id: issue.entity.id, name: issue.entity.name } : null,
-          created_at: issue.createdAt?.toISOString(),
-          updated_at: issue.updatedAt?.toISOString(),
-        },
-      };
+      return serializeSolicitacao(issue, ii, status);
     }
   )
 
