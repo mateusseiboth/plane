@@ -67,7 +67,7 @@ function GlobalIntakePage() {
 
   const { joinedProjectIds, getProjectById } = useProject();
   const { currentWorkspace } = useWorkspace();
-  const { can, isLoading: isAcoesLoading } = useMyWorkspaceActions(workspaceSlug?.toString());
+  const { can } = useMyWorkspaceActions(workspaceSlug?.toString());
   const { t } = useTranslation();
 
   // A lista da barra lateral é longa (um item por sistema): sem busca, achar um
@@ -85,9 +85,9 @@ function GlobalIntakePage() {
   const pageTitle = currentWorkspace?.name ? `${currentWorkspace.name} - ${rotulo}` : rotulo;
 
   // ── Global list state (when no project is selected) ──────────────────────
-  // Até a pessoa trocar de aba, vale a aba padrão da função dela.
+  // Até a pessoa trocar de aba, vale a aba padrão (Pendente).
   const [abaEscolhida, setStatusFilter] = useState<string | null>(null);
-  const statusFilter = abaEscolhida ?? readAbaPadraoDaTriagemGlobal(can);
+  const statusFilter = abaEscolhida ?? readAbaPadraoDaTriagemGlobal();
   const [allIntakes, setAllIntakes] = useState<any[]>([]);
   const [loadingAll, setLoadingAll] = useState(false);
   // A solicitação abre numa gaveta por cima da lista, sem trocar de tela.
@@ -95,14 +95,13 @@ function GlobalIntakePage() {
   const [versaoDaLista, setVersaoDaLista] = useState(0);
 
   useEffect(() => {
-    // Sem a função carregada a aba padrão ainda não é conhecida.
-    if (activeProject || !workspaceSlug || isAcoesLoading) return;
+    if (activeProject || !workspaceSlug) return;
     setLoadingAll(true);
     globalIntakeService
       .list(workspaceSlug.toString(), statusFilter)
       .then(setAllIntakes)
       .finally(() => setLoadingAll(false));
-  }, [workspaceSlug, activeProject, statusFilter, isAcoesLoading, versaoDaLista]);
+  }, [workspaceSlug, activeProject, statusFilter, versaoDaLista]);
 
   // Aceitar, recusar ou marcar atendido na gaveta tira a linha da aba: a lista acompanha.
   useRealtimeRefetch(

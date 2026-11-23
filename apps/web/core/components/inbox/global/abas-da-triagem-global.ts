@@ -25,15 +25,14 @@ export const ABAS_DA_TRIAGEM_GLOBAL: readonly AbaDaTriagemGlobal[] = [
   { chave: "2", rotulo: "Duplicado", cor: "bg-blue-100 text-blue-800" },
 ];
 
-type TCan = (action: string) => boolean;
-
 /**
- * A aba que abre com a tela, pela função de quem entra. Quem tria
- * (`intake.review`, a Qualidade) tem trabalho nos Pendentes; quem só abre
- * pedidos (Atendimento) quer ver o que já foi resolvido (pedido de 16/10/2026,
- * e o número no menu conta exatamente essas). Testes de 18/11/2026.
+ * A aba que abre com a tela: Pendente, para toda função (pedido do dono,
+ * 23/11/2026). Antes o Atendimento entrava em Concluído; o que ele precisa
+ * confirmar (Atendido ou Não atendido) agora também está em Pendente.
  */
-export const readAbaPadraoDaTriagemGlobal = (can: TCan): string => (can("intake.review") ? "-2" : "concluido");
+const ABA_PADRAO = "-2";
+
+export const readAbaPadraoDaTriagemGlobal = (): string => ABA_PADRAO;
 
 const ABA_POR_CHAVE = new Map(ABAS_DA_TRIAGEM_GLOBAL.map((aba) => [aba.chave, aba]));
 
