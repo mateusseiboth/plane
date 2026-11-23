@@ -146,6 +146,8 @@ export type TIssue = TBaseIssue & {
   state__group?: TStateGroups | null;
   /** Nome do estado: a coluna do quadro por etapa de "Todos os chamados". */
   state__name?: string | null;
+  /** Devolvido à Qualidade (reaberto ou "Não atendido") e ainda na triagem. */
+  is_devolvido?: boolean;
 };
 
 export type TIssueMap = {

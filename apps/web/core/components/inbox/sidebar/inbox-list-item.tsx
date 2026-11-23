@@ -22,6 +22,8 @@ import { useProjectInbox } from "@/hooks/store/use-project-inbox";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // plane web imports
 import { InboxSourcePill } from "@/plane-web/components/inbox/source-pill";
+import { isChamadoEmDestaque } from "@/helpers/destaque-do-chamado.helper";
+import { EtiquetaDevolvido } from "@/components/issues/devolvido/etiqueta-devolvido";
 // local imports
 import { InboxIssueStatus } from "../inbox-issue-status";
 
@@ -74,7 +76,9 @@ export const InboxIssueListItem = observer(function InboxIssueListItem(props: In
         <Row
           className={cn(
             `relative flex cursor-pointer flex-col gap-2 border border-t-transparent border-r-transparent border-b-subtle-1 border-l-transparent py-4 transition-all hover:bg-accent-primary/5`,
-            { "border border-accent-strong": selectedInboxIssueId === issue.id }
+            { "border border-accent-strong": selectedInboxIssueId === issue.id },
+            // Cliente parado ou devolvido à Qualidade: o pedido se destaca na triagem.
+            { "rounded-sm border-2 border-priority-urgent": isChamadoEmDestaque(issue) }
           )}
         >
           <div className="space-y-1">
@@ -83,6 +87,7 @@ export const InboxIssueListItem = observer(function InboxIssueListItem(props: In
                 {projectIdentifier}-{issue.sequence_id}
               </div>
               <div className="flex items-center gap-2">
+                {issue.is_devolvido && <EtiquetaDevolvido />}
                 {inboxIssue.source && <InboxSourcePill source={inboxIssue.source} />}
                 {inboxIssue.status !== -2 && <InboxIssueStatus inboxIssue={inboxIssue} iconSize={12} />}
               </div>

@@ -6,6 +6,8 @@ import { readChatConfig } from "@utils/chat-config";
 import { serializarCiclos } from "@modules/cycle";
 import { applyIssueFilters, normalizeFilters, restringirAoGrupo } from "@utils/filters";
 import { findEtapasDoQuadro } from "@modules/workspace/quadro-por-etapa.dao";
+import { ORDEM_DA_TRIAGEM } from "@modules/solicitacao/solicitacao.serialize";
+import { isDevolvido } from "@modules/solicitacao/devolucao-a-triagem.rules";
 import { resolverOrdenacao } from "@utils/issue-order";
 import { paginate } from "@utils/pagination";
 import { seedWorkflowRoles } from "@utils/permissions";
@@ -2558,10 +2560,11 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
               state: { select: { group: true, name: true } },
               entity: { select: { id: true, name: true } },
               assignees: { where: { deletedAt: null }, select: { assigneeId: true } },
+              devolvidoEm: true,
             },
           },
         },
-        orderBy: { createdAt: "desc" },
+        orderBy: ORDEM_DA_TRIAGEM,
       }),
       prisma.intakeIssue.count({ where }),
     ]);
@@ -2615,6 +2618,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
                 sequence_id: ii.issue.sequenceId,
                 ticket_number: formatNumeroDoChamado(ii.issue),
                 state_name: ii.issue.state?.name ?? null,
+                is_devolvido: isDevolvido({ devolvidoEm: ii.issue.devolvidoEm, grupoDaEtapa: ii.issue.state?.group }),
                 created_at: ii.issue.createdAt?.toISOString(),
                 updated_at: ii.issue.updatedAt?.toISOString(),
               }

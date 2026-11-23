@@ -32,7 +32,8 @@ import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // plane web components
 import { IssueIdentifier } from "@/plane-web/components/issues/issue-details/issue-identifier";
-import { isPrioridadeUrgente } from "@/helpers/prioridade.helper";
+import { isChamadoEmDestaque } from "@/helpers/destaque-do-chamado.helper";
+import { EtiquetaDevolvido } from "@/components/issues/devolvido/etiqueta-devolvido";
 import { IssueStats } from "@/plane-web/components/issues/issue-layouts/issue-stats";
 // types
 import { WithDisplayPropertiesHOC } from "../properties/with-display-properties-HOC";
@@ -188,8 +189,8 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
         className={cn(
           "group/list-block relative flex min-h-11 flex-col gap-3 bg-layer-transparent py-3 text-13 transition-colors hover:bg-layer-transparent-hover",
           {
-            // Cliente parado: a linha se destaca na lista, como o card no quadro.
-            "rounded-sm border-2 border-priority-urgent": isPrioridadeUrgente(issue.priority),
+            // Cliente parado ou devolvido à Qualidade: a linha se destaca, como o card no quadro.
+            "rounded-sm border-2 border-priority-urgent": isChamadoEmDestaque(issue),
             "border-accent-strong": getIsIssuePeeked(issue.id) && peekIssue?.nestingLevel === nestingLevel,
             "border-strong-1": isIssueActive,
             "last:border-b-transparent": !getIsIssuePeeked(issue.id) && !isIssueActive,
@@ -255,6 +256,7 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
                   )}
                 </div>
               )}
+              {issue.is_devolvido && <EtiquetaDevolvido />}
 
               {/* sub-issues chevron */}
               <div className="grid size-4 flex-shrink-0 place-items-center">
