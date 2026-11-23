@@ -1,9 +1,11 @@
 /**
- * `GET /workspaces/:slug/global-intake-issues/?status=concluido`
+ * `GET /workspaces/:slug/global-intake-issues/?status=...`
  *
- * A aba "Concluído" das Solicitações globais: a solicitação cujo chamado já
- * terminou (atendida, ou aceita com o chamado numa etapa concluída). A aba
- * "Aceito" (`status=1`) passa a trazer só as aceitas ainda em curso.
+ * Abas das Solicitações globais (23/11/2026): a aceita com o chamado concluído
+ * espera o atendimento dizer se o cliente foi atendido, então fica em
+ * "Pendente" (com a etiqueta Concluído, pela `situacao`) até alguém marcar
+ * Atendido ou Não atendido. "Concluído" é só a atendida. "Aceito"
+ * (`status=1`) traz só as aceitas ainda em curso. "Todos" traz tudo junto.
  */
 import { beforeAll, describe, expect, it } from "bun:test";
 import prisma from "@db";
@@ -48,23 +50,27 @@ beforeAll(async () => {
   pendente = (await createIntakeIssue(projeto.id, ws.id, { status: -2 })).issue.id;
 });
 
-describe("GET global-intake-issues: aba Concluído", () => {
-  it("status=concluido traz as atendidas e as aceitas de chamado concluído", async () => {
-    expect(await listIds("concluido")).toEqual([aceitaConcluida, atendida].toSorted());
+describe("GET global-intake-issues: abas", () => {
+  it("status=concluido traz só as atendidas", async () => {
+    expect(await listIds("concluido")).toEqual([atendida]);
+  });
+
+  it("status=-2 traz as pendentes e as aceitas de chamado concluído, à espera do atendimento", async () => {
+    expect(await listIds("-2")).toEqual([pendente, aceitaConcluida].toSorted());
   });
 
   it("status=1 traz só as aceitas ainda em curso", async () => {
     expect(await listIds("1")).toEqual([aceitaEmCurso]);
   });
 
-  it("os demais status continuam iguais", async () => {
-    expect(await listIds("-2")).toEqual([pendente]);
+  it("status=todos traz todas juntas", async () => {
+    expect(await listIds("todos")).toEqual([aceitaEmCurso, aceitaConcluida, atendida, pendente].toSorted());
   });
 
-  it("cada item diz a situação: concluido ou o próprio status", async () => {
-    const res = await admin.get(`/workspaces/${wsSlug}/global-intake-issues/?status=concluido,1`);
+  it("a aceita de chamado concluído vem com a situação concluido, a etiqueta da linha", async () => {
+    const res = await admin.get(`/workspaces/${wsSlug}/global-intake-issues/?status=-2,1`);
     const corpo = (await res.json()) as any;
     const situacao = Object.fromEntries(corpo.results.map((r: any) => [r.issue.id, r.situacao]));
-    expect(situacao).toEqual({ [aceitaEmCurso]: "1", [aceitaConcluida]: "concluido", [atendida]: "concluido" });
+    expect(situacao).toEqual({ [aceitaEmCurso]: "1", [aceitaConcluida]: "concluido", [pendente]: "-2" });
   });
 });

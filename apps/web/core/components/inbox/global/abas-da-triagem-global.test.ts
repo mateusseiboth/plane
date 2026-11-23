@@ -1,6 +1,7 @@
 /**
- * Abas das Solicitações globais. "Concluído" é a solicitação cujo chamado já
- * terminou, e é a aba que abre com a tela (pedido do dono do produto).
+ * Abas das Solicitações globais. "Concluído" é a solicitação atendida; a aceita
+ * de chamado concluído fica em "Pendente", com a etiqueta Concluído, até o
+ * atendimento confirmar (23/11/2026). "Todos" lista tudo junto.
  */
 import { describe, expect, it } from "bun:test";
 import {
@@ -8,6 +9,7 @@ import {
   readAbaDaSolicitacao,
   readAbaPadraoDaTriagemGlobal,
   readAbaDaTriagemDoSistema,
+  readMensagemDaListaVazia,
 } from "@/components/inbox/global/abas-da-triagem-global";
 
 describe("abas da triagem global", () => {
@@ -19,8 +21,9 @@ describe("abas da triagem global", () => {
     expect(readAbaPadraoDaTriagemGlobal((acao) => acao === "intake.review")).toBe("-2");
   });
 
-  it("começa por No atendimento (portal e ouvidoria), depois as da triagem e Concluído", () => {
+  it("começa por Todos e No atendimento (portal e ouvidoria), depois as da triagem e Concluído", () => {
     expect(ABAS_DA_TRIAGEM_GLOBAL.map((aba) => aba.rotulo)).toEqual([
+      "Todos",
       "No atendimento",
       "Pendente",
       "Recusado",
@@ -50,6 +53,16 @@ describe("readAbaDaSolicitacao", () => {
 
   it("situação desconhecida não tem aba", () => {
     expect(readAbaDaSolicitacao({ status: 9 })).toBeUndefined();
+  });
+});
+
+describe("readMensagemDaListaVazia", () => {
+  it("cita a aba escolhida", () => {
+    expect(readMensagemDaListaVazia("-2")).toBe('Nenhuma solicitação com status "Pendente".');
+  });
+
+  it("em Todos não há status a citar", () => {
+    expect(readMensagemDaListaVazia("todos")).toBe("Nenhuma solicitação.");
   });
 });
 

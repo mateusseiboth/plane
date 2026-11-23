@@ -9,10 +9,11 @@
  * trabalho tinha acabado semanas antes. Quem abriu o chamado via "Pendente" para
  * sempre.
  *
- * Aqui as duas trilhas viram uma só: concluiu o chamado, a solicitação vai para
- * a aba Concluído como ACEITA. Quem FECHA é o atendimento, que diz se o cliente
- * foi atendido (status 3, `saveAtendimentoDaSolicitacao`) ou não (volta para a
- * triagem). Até 19/11/2026 concluir já marcava como atendida; o dono do produto
+ * Aqui as duas trilhas viram uma só: concluiu o chamado, a solicitação fica
+ * ACEITA, na aba Pendente com a etiqueta Concluído (ver
+ * `@utils/situacao-da-solicitacao`). Quem FECHA é o atendimento, que diz se o
+ * cliente foi atendido (status 3, `saveAtendimentoDaSolicitacao`, aba
+ * Concluído) ou não (volta para a triagem). Até 19/11/2026 concluir já marcava como atendida; o dono do produto
  * pediu que o atendimento confirme.
  *
  * ## O caminho de volta importa tanto quanto a ida

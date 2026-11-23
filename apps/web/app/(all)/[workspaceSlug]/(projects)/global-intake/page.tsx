@@ -28,6 +28,7 @@ import {
   readAbaPadraoDaTriagemGlobal,
   readAbaDaSolicitacao,
   readAbaDaTriagemDoSistema,
+  readMensagemDaListaVazia,
 } from "@/components/inbox/global/abas-da-triagem-global";
 import { readRotuloDaTriagem } from "@/components/inbox/global/rotulo-da-triagem";
 import { EInboxIssueCurrentTab } from "@plane/types";
@@ -204,7 +205,7 @@ function GlobalIntakePage() {
               {!loadingAll && allIntakes.length === 0 && (
                 <div className="flex h-full flex-col items-center justify-center gap-3 text-secondary">
                   <AlertCircle className="h-10 w-10 opacity-40" />
-                  <p className="text-sm">Nenhuma solicitação com status "{readAba(statusFilter)?.rotulo}".</p>
+                  <p className="text-sm">{readMensagemDaListaVazia(statusFilter)}</p>
                 </div>
               )}
               {!loadingAll &&

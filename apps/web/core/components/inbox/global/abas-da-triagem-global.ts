@@ -2,15 +2,19 @@
  * Abas das Solicitações globais e a situação de cada solicitação da lista.
  *
  * A chave de cada aba é o valor que vai no filtro `status` do
- * `GET /workspaces/:slug/global-intake-issues/`: o número do status ou
- * `concluido` (solicitação cujo chamado já terminou; ver
- * `apps/api-ts/src/utils/situacao-da-solicitacao.ts`). A API devolve a mesma
- * chave em `situacao` em cada item.
+ * `GET /workspaces/:slug/global-intake-issues/`: o número do status,
+ * `concluido` ou `todos` (ver `apps/api-ts/src/utils/situacao-da-solicitacao.ts`).
+ * A API devolve em `situacao` a etiqueta de cada item: a aceita de chamado
+ * concluído aparece em Pendente com a etiqueta Concluído, até o atendimento
+ * dizer se o cliente foi atendido.
  */
 
 export type AbaDaTriagemGlobal = { chave: string; rotulo: string; cor: string };
 
+const ABA_TODOS = "todos";
+
 export const ABAS_DA_TRIAGEM_GLOBAL: readonly AbaDaTriagemGlobal[] = [
+  { chave: ABA_TODOS, rotulo: "Todos", cor: "bg-layer-1 text-primary" },
   // Portal e ouvidoria nascem com o Atendimento, antes da triagem (status -3).
   { chave: "-3", rotulo: "No atendimento", cor: "bg-layer-1 text-primary" },
   { chave: "-2", rotulo: "Pendente", cor: "bg-yellow-100 text-yellow-800" },
@@ -34,6 +38,10 @@ export const readAbaPadraoDaTriagemGlobal = (can: TCan): string => (can("intake.
 const ABA_POR_CHAVE = new Map(ABAS_DA_TRIAGEM_GLOBAL.map((aba) => [aba.chave, aba]));
 
 export const readAba = (chave: string): AbaDaTriagemGlobal | undefined => ABA_POR_CHAVE.get(chave);
+
+/** O aviso da lista vazia: cita a aba, menos em Todos. */
+export const readMensagemDaListaVazia = (chave: string): string =>
+  chave === ABA_TODOS ? "Nenhuma solicitação." : `Nenhuma solicitação com status "${readAba(chave)?.rotulo ?? ""}".`;
 
 /** A aba de uma solicitação da lista: pela `situacao` da API e, sem ela, pelo status. */
 export const readAbaDaSolicitacao = (item: { situacao?: string; status: number }): AbaDaTriagemGlobal | undefined =>

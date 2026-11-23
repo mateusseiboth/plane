@@ -1,11 +1,13 @@
 /**
- * A aba "Concluído" das Solicitações globais: a solicitação cujo chamado já
- * terminou. Concluir o chamado hoje marca a solicitação como atendida (3); a
- * aceita (1) cujo chamado está numa etapa concluída é o mesmo caso, de antes
- * dessa marcação automática. "Aceito" fica só com o que ainda está em curso.
+ * Abas das Solicitações globais (23/11/2026). A aceita (1) com o chamado numa
+ * etapa concluída espera o atendimento dizer se o cliente foi atendido: fica
+ * em "Pendente", com a etiqueta Concluído (`readSituacao`), até virar atendida
+ * (3, aba "Concluído") ou voltar para a triagem (Não atendido). "Aceito" fica
+ * só com o que ainda está em curso. "Todos" não filtra.
  */
 import { describe, expect, it } from "bun:test";
 import {
+  FILTRO_RESOLVIDA_NAO_VISTA,
   SITUACAO_CONCLUIDA,
   buildFiltroDaSituacao,
   isResolvidaNaoVista,
@@ -36,9 +38,13 @@ describe("readSituacao", () => {
 });
 
 describe("buildFiltroDaSituacao", () => {
-  it("concluido junta as atendidas e as aceitas de chamado concluído", () => {
-    expect(buildFiltroDaSituacao(["concluido"])).toEqual({
-      OR: [{ OR: [{ status: 3 }, { status: 1, ...CHAMADO_CONCLUIDO }] }],
+  it("concluido é só a atendida", () => {
+    expect(buildFiltroDaSituacao(["concluido"])).toEqual({ OR: [{ status: 3 }] });
+  });
+
+  it("-2 junta as pendentes e as aceitas de chamado concluído, à espera do atendimento", () => {
+    expect(buildFiltroDaSituacao(["-2"])).toEqual({
+      OR: [{ OR: [{ status: -2 }, { status: 1, ...CHAMADO_CONCLUIDO }] }],
     });
   });
 
@@ -46,12 +52,27 @@ describe("buildFiltroDaSituacao", () => {
     expect(buildFiltroDaSituacao(["1"])).toEqual({ OR: [{ status: 1, NOT: CHAMADO_CONCLUIDO }] });
   });
 
-  it("os demais status filtram pelo número", () => {
-    expect(buildFiltroDaSituacao(["-2", "0"])).toEqual({ OR: [{ status: -2 }, { status: 0 }] });
+  // `OR: [{}]` o Prisma lê como "nenhuma": todos tem que sair sem o OR.
+  it("todos não filtra, mesmo junto de outro valor", () => {
+    expect(buildFiltroDaSituacao(["todos"])).toEqual({});
+    expect(buildFiltroDaSituacao(["-2", "todos"])).toEqual({});
   });
 
-  it("valor que não é status nem concluido é ignorado", () => {
+  it("os demais status filtram pelo número", () => {
+    expect(buildFiltroDaSituacao(["0", "-1"])).toEqual({ OR: [{ status: 0 }, { status: -1 }] });
+  });
+
+  it("valor que não é status nem aba conhecida é ignorado", () => {
     expect(buildFiltroDaSituacao(["abc", "-1"])).toEqual({ OR: [{ status: -1 }] });
+  });
+});
+
+// O número do menu continua contando a resolvida, à espera do atendimento ou já atendida.
+describe("FILTRO_RESOLVIDA_NAO_VISTA", () => {
+  it("atendida ou aceita de chamado concluído, sem o visto de quem abriu", () => {
+    expect(FILTRO_RESOLVIDA_NAO_VISTA).toEqual({
+      AND: [{ OR: [{ status: 3 }, { status: 1, ...CHAMADO_CONCLUIDO }] }, { vistoPeloSolicitanteEm: null }],
+    });
   });
 });
 
