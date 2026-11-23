@@ -1,11 +1,15 @@
 "use client";
 
-import { buildOndeEstaNaFaixa, isEventoDaFaixaDeUrgentes } from "@/components/critical-banner/helpers";
+import {
+  buildDestinoNaFaixa,
+  buildOndeEstaNaFaixa,
+  isEventoDaFaixaDeUrgentes,
+} from "@/components/critical-banner/helpers";
 import { useRealtimeRefetch } from "@/hooks/use-realtime";
 import { formatNumeroNoSistema } from "@/helpers/numero-no-sistema.helper";
 import { APIService } from "@/services/api.service";
 import { API_BASE_URL } from "@plane/constants";
-import { cn, generateIssueDetailLink } from "@plane/utils";
+import { cn } from "@plane/utils";
 import { AlertTriangle, ChevronDown, ChevronUp, X } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -106,16 +110,12 @@ export function CriticalIssuesBanner() {
             {issues.slice(0, 8).map((issue) => (
               <Link
                 key={issue.id}
-                href={generateIssueDetailLink({
-                  workspaceSlug: workspaceSlug.toString(),
-                  projectId: issue.project?.id,
-                  issueId: issue.id,
-                })}
+                href={buildDestinoNaFaixa(issue, workspaceSlug.toString())}
                 className="flex items-center gap-1.5 rounded-full border border-subtle bg-surface-1 px-3 py-1 text-12 text-primary transition-colors hover:bg-layer-1-hover"
               >
-                {issue.legacy_ticket_number && (
-                  <span className="font-mono rounded bg-layer-1 px-1 font-semibold text-secondary">
-                    #{issue.legacy_ticket_number}
+                {(issue.ticket_number ?? issue.legacy_ticket_number) && (
+                  <span className="font-mono shrink-0 font-semibold text-primary">
+                    {issue.ticket_number ?? issue.legacy_ticket_number}
                   </span>
                 )}
                 {issue.project?.identifier && (

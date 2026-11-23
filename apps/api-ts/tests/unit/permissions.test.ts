@@ -43,11 +43,14 @@ describe("DEFAULT_ROLES", () => {
   it("Visualizador só lê", () => {
     // `issue.require_comment_to_move` é obrigação, não poder: vem marcada para
     // todas as funções e só pesa se o Visualizador ganhar como mover.
+    // `intake.review_urgent` vem para todas por pedido do dono (23/11/2026), até
+    // ele ajustar na tela de Funções.
     expect(role("guest").permissions).toEqual([
       EProjectAction.ISSUE_VIEW,
       EProjectAction.ISSUE_REQUIRE_COMMENT_TO_MOVE,
       EProjectAction.COMMENT_READ,
       EProjectAction.ATTACHMENT_VIEW,
+      EProjectAction.INTAKE_REVIEW_URGENT,
       EProjectAction.WIKI_VIEW,
     ]);
   });

@@ -5,6 +5,7 @@
  */
 import { findUrgentesAbertos } from "@modules/urgentes/urgentes.dao";
 import { findSetoresDosChamados } from "@modules/urgentes/setor-do-chamado.service";
+import { formatNumeroDoChamado } from "@utils/numero-do-chamado";
 
 type Urgente = Awaited<ReturnType<typeof findUrgentesAbertos>>[number];
 
@@ -13,7 +14,10 @@ const serializeUrgente = (urgente: Urgente, setor: string | null) => ({
   name: urgente.name,
   priority: urgente.priority,
   sequence_id: urgente.sequenceId,
+  ticket_number: formatNumeroDoChamado(urgente),
   legacy_ticket_number: urgente.legacyTicketNumber ?? null,
+  // Sem solicitação (aberto direto como chamado), null.
+  solicitacao_status: urgente.intakeIssues[0]?.status ?? null,
   state: urgente.state ? { name: urgente.state.name, group: urgente.state.group, color: urgente.state.color } : null,
   project: urgente.project
     ? { id: urgente.project.id, identifier: urgente.project.identifier, name: urgente.project.name }

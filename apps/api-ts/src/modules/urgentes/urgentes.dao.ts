@@ -15,6 +15,8 @@ export const findUrgentesAbertos = (workspaceId: string) =>
       state: { select: { name: true, group: true, color: true } },
       project: { select: { id: true, identifier: true, name: true } },
       assignees: { where: { deletedAt: null }, select: { assigneeId: true } },
+      // A solicitação de origem: o clique da faixa abre a triagem enquanto ela não foi aceita.
+      intakeIssues: { where: { deletedAt: null }, select: { status: true }, orderBy: { createdAt: "desc" }, take: 1 },
     },
     orderBy: { updatedAt: "desc" },
     take: 50,

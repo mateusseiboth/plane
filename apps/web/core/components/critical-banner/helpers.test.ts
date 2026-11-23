@@ -3,7 +3,11 @@
  * buscar a lista de novo. Rodar com `bun test core/components/critical-banner`.
  */
 import { describe, expect, it } from "bun:test";
-import { buildOndeEstaNaFaixa, isEventoDaFaixaDeUrgentes } from "@/components/critical-banner/helpers";
+import {
+  buildDestinoNaFaixa,
+  buildOndeEstaNaFaixa,
+  isEventoDaFaixaDeUrgentes,
+} from "@/components/critical-banner/helpers";
 
 const naFaixa = ["urgente-1"];
 
@@ -68,5 +72,32 @@ describe("buildOndeEstaNaFaixa", () => {
   it("sem setor, só a etapa; sem etapa, só o setor", () => {
     expect(buildOndeEstaNaFaixa({ state: { name: "Triagem" }, setor: null })).toBe("Triagem");
     expect(buildOndeEstaNaFaixa({ state: null, setor: "TI" })).toBe("TI");
+  });
+});
+
+const urgente = (solicitacao_status: number | null) => ({
+  id: "chamado-1",
+  project: { id: "sistema-1" },
+  solicitacao_status,
+});
+
+describe("buildDestinoNaFaixa", () => {
+  const linkDoChamado = "/quality/projects/sistema-1/issues/chamado-1/";
+
+  it("solicitação ainda não aceita abre a solicitação, para aceitar ou recusar", () => {
+    for (const status of [-3, -2, 0]) {
+      expect(buildDestinoNaFaixa(urgente(status), "quality")).toBe(
+        "/quality/global-intake/?projectId=sistema-1&inboxIssueId=chamado-1&currentTab=open"
+      );
+    }
+  });
+
+  it("solicitação já aceita ou atendida abre o chamado", () => {
+    expect(buildDestinoNaFaixa(urgente(1), "quality")).toBe(linkDoChamado);
+    expect(buildDestinoNaFaixa(urgente(3), "quality")).toBe(linkDoChamado);
+  });
+
+  it("chamado aberto sem solicitação abre o chamado", () => {
+    expect(buildDestinoNaFaixa(urgente(null), "quality")).toBe(linkDoChamado);
   });
 });

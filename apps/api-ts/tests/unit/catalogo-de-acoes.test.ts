@@ -284,6 +284,21 @@ describe("DEFAULT_ROLES a partir do catálogo", () => {
     expect(ACTION_CATALOG.ISSUE_REQUIRE_COMMENT_TO_MOVE.description).not.toContain("—");
   });
 
+  // 23/11/2026: o clique na faixa de urgentes leva à solicitação com aceitar e
+  // recusar. O dono pediu a ação para todas as funções por ora; ele ajusta na tela.
+  it("aceitar ou recusar pedido urgente vem marcado para todas as funções", () => {
+    expect(donosDe("intake.review_urgent")).toEqual([
+      "admin",
+      "atendimento",
+      "gestor_projeto",
+      "guest",
+      "member",
+      "qualidade",
+      "ti",
+    ]);
+    expect(ACTION_CATALOG.INTAKE_REVIEW_URGENT).toMatchObject({ group: "Solicitações", scope: "project" });
+  });
+
   it("pós-atendimento: Atendimento registra, Qualidade verifica; Gestor e admin fazem os dois", () => {
     expect(donosDe("posatendimento.record")).toEqual(["admin", "atendimento", "gestor_projeto", "qualidade"]);
     expect(donosDe("posatendimento.verify")).toEqual(["admin", "gestor_projeto", "qualidade"]);
