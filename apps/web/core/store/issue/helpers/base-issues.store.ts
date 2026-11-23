@@ -117,6 +117,8 @@ export const ISSUE_GROUP_BY_KEY: Record<TIssueDisplayFilterOptions, keyof TIssue
   project: "project_id",
   state: "state_id",
   "state_detail.group": "state_id", // state_detail.group is only being used for state_group display,
+  // Etapa: o chamado fica na coluna do NOME do seu estado (ver getDefaultGroupValue).
+  "state_detail.name": "state_id",
   priority: "priority",
   labels: "label_ids",
   created_by: "created_by",
@@ -133,6 +135,7 @@ export const ISSUE_FILTER_DEFAULT_DATA: Record<TIssueDisplayFilterOptions, keyof
   module: "module_ids",
   state: "state_id",
   "state_detail.group": "state__group", // state_detail.group is only being used for state_group display,
+  "state_detail.name": "state_id",
   priority: "priority",
   labels: "label_ids",
   created_by: "created_by",
@@ -1646,17 +1649,26 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
   //  * @param groupByKey - The group by key to determine fallback logic
   //  * @returns Default group value as string array
   //  */
+  /**
+   * Agrupamentos cuja coluna não é o próprio `state_id`: o grupo do estado e a
+   * etapa (o nome, igual em todos os sistemas no quadro de "Todos os chamados").
+   */
+  private VALOR_DO_GRUPO_PELO_ESTADO: Partial<
+    Record<NonNullable<TIssueGroupByOptions>, (issueObject: Partial<TIssue>, stateId: string) => string>
+  > = {
+    "state_detail.group": (issueObject, stateId) =>
+      this.rootIssueStore.rootStore.state.stateMap?.[stateId]?.group ?? issueObject.state__group ?? stateId,
+    "state_detail.name": (issueObject, stateId) =>
+      this.rootIssueStore.rootStore.state.stateMap?.[stateId]?.name ?? issueObject.state__name ?? stateId,
+  };
+
   private getDefaultGroupValue = (
     issueObject: Partial<TIssue>,
     value: string,
     groupByKey?: TIssueGroupByOptions
   ): string[] => {
-    // Handle special case for state group
-    if (groupByKey === "state_detail.group") {
-      return [this.rootIssueStore.rootStore.state.stateMap?.[value]?.group ?? issueObject.state__group];
-    }
-
-    return [value];
+    const valorDoGrupo = groupByKey ? this.VALOR_DO_GRUPO_PELO_ESTADO[groupByKey] : undefined;
+    return [valorDoGrupo ? valorDoGrupo(issueObject, value) : value];
   };
 
   /**

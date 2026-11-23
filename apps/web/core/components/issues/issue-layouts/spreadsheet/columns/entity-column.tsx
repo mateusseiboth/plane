@@ -1,10 +1,12 @@
-import entityService, {type TEntity, entityTypeLabel} from "@/services/entity.service";
-import type {TIssue} from "@plane/types";
-import {cn} from "@plane/utils";
-import {Building2, Search, X} from "lucide-react";
-import {observer} from "mobx-react";
-import {useParams} from "next/navigation";
-import {useCallback, useEffect, useRef, useState} from "react";
+import { type TEntity, entityTypeLabel } from "@/services/entity.service";
+import { useEntities } from "@/hooks/use-entities";
+import { readEntidadeDoChamado } from "@/helpers/entidade-do-chamado.helper";
+import type { TIssue } from "@plane/types";
+import { cn } from "@plane/utils";
+import { Building2, Search, X } from "lucide-react";
+import { observer } from "mobx-react";
+import { useParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Props = {
   issue: TIssue;
@@ -13,35 +15,21 @@ type Props = {
   disabled: boolean;
 };
 
-export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn({issue, onChange, disabled, onClose}: Props) {
-  const {workspaceSlug} = useParams();
+export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn({
+  issue,
+  onChange,
+  disabled,
+  onClose,
+}: Props) {
+  const { workspaceSlug } = useParams();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [entities, setEntities] = useState<TEntity[]>([]);
-  const [loading, setLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  // Lista compartilhada: uma busca para a tabela inteira, não uma por linha.
+  const { entities = [], isLoading: loading } = useEntities(workspaceSlug?.toString());
 
   const entityId = (issue as any).entity_id as string | null | undefined;
-  const issueEntity = (issue as any).entity as TEntity | undefined;
-  const selectedEntity = entities.find((e) => e.id === entityId) ?? issueEntity ?? null;
-
-  useEffect(() => {
-    if (!entityId || entities.some((entity) => entity.id === entityId) || !workspaceSlug) return;
-    setLoading(true);
-    entityService
-      .list(workspaceSlug.toString())
-      .then(setEntities)
-      .finally(() => setLoading(false));
-  }, [entityId, entities, workspaceSlug]);
-
-  useEffect(() => {
-    if (!open || !workspaceSlug) return;
-    setLoading(true);
-    entityService
-      .list(workspaceSlug.toString())
-      .then(setEntities)
-      .finally(() => setLoading(false));
-  }, [open, workspaceSlug]);
+  const selectedEntity = readEntidadeDoChamado<TEntity>(entities, issue as any);
 
   useEffect(() => {
     if (!open) return;
@@ -58,12 +46,12 @@ export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn
 
   const handleSelect = useCallback(
     (id: string | null) => {
-      onChange(issue, {entity_id: id} as any, {changed_property: "entity", change_details: id});
+      onChange(issue, { entity_id: id } as any, { changed_property: "entity", change_details: id });
       setOpen(false);
       setSearch("");
       onClose();
     },
-    [issue, onChange, onClose],
+    [issue, onChange, onClose]
   );
 
   const filtered = entities.filter((e) => {
@@ -73,18 +61,15 @@ export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn
   });
 
   return (
-    <div
-      ref={dropdownRef}
-      className="relative h-11 border-b-[0.5px] border-subtle"
-    >
+    <div ref={dropdownRef} className="relative h-11 border-b-[0.5px] border-subtle">
       <button
         type="button"
         onClick={() => !disabled && setOpen((o) => !o)}
         disabled={disabled}
         className={cn(
           "flex h-full w-full items-center gap-1.5 px-page-x text-left text-caption-sm-regular",
-          "hover:bg-layer-1 group-[.selected-issue-row]:bg-accent-primary/5",
-          disabled && "cursor-not-allowed",
+          "group-[.selected-issue-row]:bg-accent-primary/5 hover:bg-layer-1",
+          disabled && "cursor-not-allowed"
         )}
       >
         <Building2 className="h-3.5 w-3.5 shrink-0 text-secondary" />
@@ -98,7 +83,7 @@ export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn
                   e.stopPropagation();
                   handleSelect(null);
                 }}
-                className="shrink-0 rounded hover:bg-layer-2 p-px"
+                className="shrink-0 rounded p-px hover:bg-layer-2"
               >
                 <X className="h-2.5 w-2.5" />
               </span>
@@ -110,7 +95,7 @@ export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-200 mt-0.5 w-56 overflow-hidden rounded-md border border-strong bg-surface-1 shadow-lg">
+        <div className="shadow-lg absolute top-full left-0 z-200 mt-0.5 w-56 overflow-hidden rounded-md border border-strong bg-surface-1">
           <div className="flex items-center gap-1.5 border-b border-strong px-2 py-1.5">
             <Search className="h-3.5 w-3.5 shrink-0 text-secondary" />
             <input
@@ -123,7 +108,9 @@ export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn
           </div>
           <div className="max-h-48 overflow-y-auto py-1">
             {loading && <p className="px-3 py-2 text-caption-sm-regular text-secondary">Carregando...</p>}
-            {!loading && filtered.length === 0 && <p className="px-3 py-2 text-caption-sm-regular text-secondary">Nenhuma encontrada.</p>}
+            {!loading && filtered.length === 0 && (
+              <p className="px-3 py-2 text-caption-sm-regular text-secondary">Nenhuma encontrada.</p>
+            )}
             {!loading && entityId && (
               <button
                 type="button"
@@ -141,14 +128,14 @@ export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn
                   onClick={() => handleSelect(e.id)}
                   className={cn(
                     "flex w-full items-center gap-2 px-3 py-1.5 text-left text-caption-sm-regular hover:bg-layer-1",
-                    e.id === entityId && "bg-layer-2 font-medium",
+                    e.id === entityId && "bg-layer-2 font-medium"
                   )}
                 >
                   <Building2 className="h-3.5 w-3.5 shrink-0 text-secondary" />
                   <div className="min-w-0">
                     <p className="truncate">{e.name}</p>
                     {e.city && (
-                      <p className="truncate text-xs text-secondary">
+                      <p className="text-xs truncate text-secondary">
                         {[entityTypeLabel(e.entity_type), e.city].filter(Boolean).join(" · ")}
                       </p>
                     )}

@@ -52,7 +52,9 @@ import { WorkItemLayoutAdditionalProperties } from "@/plane-web/components/issue
 // local components
 import { IssuePropertyLabels } from "./labels";
 import { WithDisplayPropertiesHOC } from "./with-display-properties-HOC";
-import entityService, { type TEntity } from "@/services/entity.service";
+import type { TEntity } from "@/services/entity.service";
+import { useEntities } from "@/hooks/use-entities";
+import { readEntidadeDoChamado } from "@/helpers/entidade-do-chamado.helper";
 import { useProjectRolePermissions } from "@/hooks/use-project-role-permissions";
 
 // Simple entity badge for list/kanban properties
@@ -65,15 +67,9 @@ function EntityListProperty({
   workspaceSlug: string | string[];
   isReadOnly: boolean;
 }) {
-  const entityId = (issue as any).entity_id as string | null | undefined;
-  const [entity, setEntity] = React.useState<TEntity | null>(null);
-
-  React.useEffect(() => {
-    if (!entityId || !workspaceSlug) return;
-    entityService.list(workspaceSlug.toString()).then((list) => {
-      setEntity(list.find((e) => e.id === entityId) ?? null);
-    });
-  }, [entityId, workspaceSlug]);
+  // Lista compartilhada (cache do SWR): antes era uma busca por cartão.
+  const { entities } = useEntities(workspaceSlug?.toString());
+  const entity = readEntidadeDoChamado<TEntity>(entities, issue as any);
 
   if (!entity) return null;
 

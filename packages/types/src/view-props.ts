@@ -17,6 +17,7 @@ export type TIssueGroupByOptions =
   | "labels"
   | "created_by"
   | "state_detail.group"
+  | "state_detail.name"
   | "project"
   | "assignees"
   | "cycle"
@@ -63,6 +64,7 @@ export type TIssueExtraOptions = "show_empty_groups" | "sub_issue" | "unread";
 export type TIssueParams =
   | "priority"
   | "state_group"
+  | "state_name"
   | "state"
   | "assignees"
   | "mentions"

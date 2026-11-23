@@ -322,6 +322,8 @@ export const getGroupedWorkItemIds = (
     switch (groupByKey) {
       case "state_detail.group":
         return "state__group";
+      case "state_detail.name":
+        return "state__name";
       case null:
         return null;
       default:

@@ -122,6 +122,7 @@ export type GroupByColumnTypes =
   | "module"
   | "state"
   | "state_detail.group"
+  | "state_detail.name"
   | "priority"
   | "labels"
   | "assignees"

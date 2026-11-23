@@ -25,6 +25,7 @@ import { EIssuesStoreType, EIssueLayoutTypes, STATIC_VIEW_TYPES } from "@plane/t
 import { handleIssueQueryParamsByLayout } from "@plane/utils";
 // services
 import { WorkspaceService } from "@/services/workspace.service";
+import { readAgrupamentoDaVisaoGlobal, readRichFiltersDaVisao } from "@/store/issue/workspace/visao-global";
 // local imports
 import type { IBaseIssueFilterStore, IIssueFilterHelperStore } from "../helpers/issue-filter-helper.store";
 import { IssueFilterHelperStore } from "../helpers/issue-filter-helper.store";
@@ -153,7 +154,12 @@ export class WorkspaceIssuesFilter extends IssueFilterHelperStore implements IWo
   );
 
   fetchFilters = async (workspaceSlug: string, viewId: TWorkspaceFilters) => {
-    let richFilters: TWorkItemFilterExpression;
+    const isVisaoEstatica = STATIC_VIEW_TYPES.includes(viewId);
+    let richFilters: TWorkItemFilterExpression | undefined = readRichFiltersDaVisao({
+      isVisaoEstatica,
+      daVisaoSalva: undefined,
+      atual: this.filters?.[viewId]?.richFilters,
+    });
     let displayFilters: IIssueDisplayFilterOptions;
     let displayProperties: IIssueDisplayProperties;
     let kanbanFilters: TIssueKanbanFilters = {
@@ -162,10 +168,13 @@ export class WorkspaceIssuesFilter extends IssueFilterHelperStore implements IWo
     };
 
     const _filters = this.handleIssuesLocalFilters.get(EIssuesStoreType.GLOBAL, workspaceSlug, undefined, viewId);
-    displayFilters = this.computedDisplayFilters(_filters?.display_filters, {
-      layout: EIssueLayoutTypes.SPREADSHEET,
-      order_by: "-created_at",
-    });
+    displayFilters = this.computedDisplayFilters(
+      _filters?.display_filters ? readAgrupamentoDaVisaoGlobal(_filters.display_filters) : undefined,
+      {
+        layout: EIssueLayoutTypes.SPREADSHEET,
+        order_by: "-created_at",
+      }
+    );
     displayProperties = this.computedDisplayProperties(_filters?.display_properties);
     kanbanFilters = {
       group_by: _filters?.kanban_filters?.group_by || [],
@@ -173,7 +182,7 @@ export class WorkspaceIssuesFilter extends IssueFilterHelperStore implements IWo
     };
 
     // Get the view details if the view is not a static view
-    if (STATIC_VIEW_TYPES.includes(viewId) === false) {
+    if (!isVisaoEstatica) {
       const _filters = await this.issueFilterService.getViewDetails(workspaceSlug, viewId);
       richFilters = _filters?.rich_filters;
       displayFilters = this.computedDisplayFilters(_filters?.display_filters, {

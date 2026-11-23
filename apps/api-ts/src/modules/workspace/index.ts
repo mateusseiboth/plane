@@ -5,6 +5,7 @@ import { authPlugin } from "@middleware/auth";
 import { readChatConfig } from "@utils/chat-config";
 import { serializarCiclos } from "@modules/cycle";
 import { applyIssueFilters, normalizeFilters, restringirAoGrupo } from "@utils/filters";
+import { findEtapasDoQuadro } from "@modules/workspace/quadro-por-etapa.dao";
 import { resolverOrdenacao } from "@utils/issue-order";
 import { paginate } from "@utils/pagination";
 import { seedWorkflowRoles } from "@utils/permissions";
@@ -2394,7 +2395,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
       };
     }
 
-    const SUPPORTED_GROUP_BY = ["state_id", "priority", "state__group", "project_id"];
+    const SUPPORTED_GROUP_BY = ["state_id", "priority", "state__group", "state__name", "project_id"];
     if (groupBy && SUPPORTED_GROUP_BY.includes(groupBy)) {
       // where.projectId é `{in: [...]}` no caso geral, mas vira string quando o
       // pedido traz ?project_id= — ignorar essa forma fazia o agrupamento por
@@ -2402,7 +2403,11 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
       const accessibleProjectIds =
         typeof where.projectId === "string" ? [where.projectId] : ((where.projectId?.in as string[]) ?? userProjectIds);
       let groupValues: (string | null)[] = [];
-      if (groupBy === "state_id") {
+      // Por etapa: a coluna é o nome, com os ids de todos os sistemas.
+      const etapas = groupBy === "state__name" ? await findEtapasDoQuadro(accessibleProjectIds) : new Map();
+      if (groupBy === "state__name") {
+        groupValues = [...etapas.keys()];
+      } else if (groupBy === "state_id") {
         const states = await prisma.state.findMany({
           where: { projectId: { in: accessibleProjectIds }, deletedAt: null },
           select: { id: true },
@@ -2426,6 +2431,7 @@ export const workspaceModule = new Elysia({ prefix: "/workspaces" })
         if (groupBy === "state_id") groupWhere.stateId = restringirAoGrupo(where.stateId, gv);
         else if (groupBy === "priority") groupWhere.priority = restringirAoGrupo(where.priority, gv);
         else if (groupBy === "project_id") groupWhere.projectId = restringirAoGrupo(where.projectId, gv);
+        else if (groupBy === "state__name") groupWhere.stateId = restringirAoGrupo(where.stateId, etapas.get(gv));
         else if (groupBy === "state__group") {
           const stateIds = await prisma.state.findMany({
             where: { projectId: { in: accessibleProjectIds }, group: gv as string, deletedAt: null },

@@ -18,6 +18,8 @@ import { EIssueServiceType, EIssueLayoutTypes } from "@plane/types";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useKanbanView } from "@/hooks/store/use-kanban-view";
+import { useProjectState } from "@/hooks/store/use-project-state";
+import { readEtapasPermitidas } from "@/components/issues/issue-layouts/etapas-do-quadro";
 import { useRealtimeRefetch } from "@/hooks/use-realtime";
 import { useMyWorkspaceActions } from "@/hooks/use-workflow-role";
 import { isIssueEditAllowed } from "@/lib/permissoes/regras-de-chamado";
@@ -31,11 +33,11 @@ import { DeleteIssueModal } from "../../delete-issue-modal";
 import { IssueLayoutHOC } from "../issue-layout-HOC";
 import type { IQuickActionProps, TRenderQuickActions } from "../list/list-view-types";
 //components
-import { getSourceFromDropPayload } from "../utils";
+import { getSourceFromDropPayload, isWorkspaceLevel } from "../utils";
 import { KanBan } from "./default";
 import { KanBanSwimLanes } from "./swimlanes";
-import {useWorkItemFilterInstance} from "@/hooks/store/work-item-filters/use-work-item-filter-instance";
-import type {IWorkItemFilterInstance} from "@plane/shared-state";
+import { useWorkItemFilterInstance } from "@/hooks/store/work-item-filters/use-work-item-filter-instance";
+import type { IWorkItemFilterInstance } from "@plane/shared-state";
 
 /**
  * Quais colunas o quadro mostra quando se agrupa por etapa.
@@ -51,7 +53,19 @@ import type {IWorkItemFilterInstance} from "@plane/shared-state";
  * A regra que atende as duas: mostra o que o filtro PERMITE, mesmo sem itens.
  * Sem filtro de etapa, permite tudo.
  */
-const AGRUPAMENTOS_DE_ETAPA = ["state", "state_detail.group"];
+const AGRUPAMENTOS_DE_ETAPA = ["state", "state_detail.group", "state_detail.name"];
+
+/**
+ * As colunas que o filtro de estado deixa aparecer: pelo id do estado no quadro
+ * do sistema, pelo nome da etapa no de "Todos os chamados".
+ */
+const COLUNAS_PERMITIDAS_PELO_FILTRO: Record<
+  string,
+  (idsDoFiltro: string[] | undefined, readNome: (id: string) => string | undefined) => string[] | undefined
+> = {
+  state: (idsDoFiltro) => idsDoFiltro,
+  "state_detail.name": readEtapasPermitidas,
+};
 
 const etapasPermitidasPeloFiltro = (filtro: IWorkItemFilterInstance | undefined): string[] | undefined => {
   const condicoes = filtro?.allConditions ?? [];
@@ -61,7 +75,6 @@ const etapasPermitidasPeloFiltro = (filtro: IWorkItemFilterInstance | undefined)
     .filter((v): v is string => typeof v === "string" && v.length > 0);
   return valores.length ? valores : undefined;
 };
-
 
 export type KanbanStoreType =
   | EIssuesStoreType.PROJECT
@@ -117,7 +130,12 @@ export const BaseKanBanRoot = observer(function BaseKanBanRoot(props: IBaseKanBa
 
   const { isDragging } = useKanbanView();
 
-  const filtroDeTrabalho = useWorkItemFilterInstance(storeType as never, projectId?.toString());
+  // No quadro de "Todos os chamados" o filtro é da visão, não de um sistema.
+  const filtroDeTrabalho = useWorkItemFilterInstance(
+    storeType as never,
+    isWorkspaceLevel(storeType) ? viewId : projectId?.toString()
+  );
+  const { getStateById } = useProjectState();
   const displayFilters = issuesFilter?.issueFilters?.displayFilters;
   const displayProperties = issuesFilter?.issueFilters?.displayProperties;
 
@@ -321,9 +339,10 @@ export const BaseKanBanRoot = observer(function BaseKanBanRoot(props: IBaseKanBa
                   AGRUPAMENTOS_DE_ETAPA.includes(String(userDisplayFilters?.group_by)) ||
                   (userDisplayFilters?.show_empty_groups ?? true)
                 }
-                gruposPermitidos={
-                  userDisplayFilters?.group_by === "state" ? etapasPermitidasPeloFiltro(filtroDeTrabalho) : undefined
-                }
+                gruposPermitidos={COLUNAS_PERMITIDAS_PELO_FILTRO[String(userDisplayFilters?.group_by)]?.(
+                  etapasPermitidasPeloFiltro(filtroDeTrabalho),
+                  (id) => getStateById(id)?.name
+                )}
                 quickAddCallback={quickAddIssue}
                 disableIssueCreation={!enableIssueCreation || !isCreatingAllowed || isCompletedCycle}
                 canEditProperties={canEditProperties}

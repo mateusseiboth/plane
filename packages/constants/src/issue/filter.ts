@@ -18,18 +18,21 @@ import type { TIssueLayout } from "./layout";
 
 export type TIssueFilterKeys = "priority" | "state" | "labels";
 
-export enum EServerGroupByToFilterOptions {
-  "state_id" = "state",
-  "priority" = "priority",
-  "labels__id" = "labels",
-  "state__group" = "state_group",
-  "assignees__id" = "assignees",
-  "cycle_id" = "cycle",
-  "issue_module__module_id" = "module",
-  "target_date" = "target_date",
-  "project_id" = "project",
-  "created_by" = "created_by",
-}
+export const EServerGroupByToFilterOptions = {
+  state_id: "state",
+  priority: "priority",
+  labels__id: "labels",
+  state__group: "state_group",
+  state__name: "state_name",
+  assignees__id: "assignees",
+  cycle_id: "cycle",
+  issue_module__module_id: "module",
+  target_date: "target_date",
+  project_id: "project",
+  created_by: "created_by",
+} as const;
+export type EServerGroupByToFilterOptions =
+  (typeof EServerGroupByToFilterOptions)[keyof typeof EServerGroupByToFilterOptions];
 
 export enum EIssueFilterType {
   FILTERS = "rich_filters",
@@ -196,8 +199,9 @@ export const ISSUE_DISPLAY_FILTERS_BY_PAGE: TIssueFiltersToDisplayByPageType = {
       list: {
         display_properties: ISSUE_DISPLAY_PROPERTIES_KEYS,
         display_filters: {
-          // Cross-project view: group by state GROUP (not per-project state_id).
-          group_by: ["state_detail.group", "priority", "project", "labels", "assignees", "created_by", null],
+          // Visão de todos os sistemas: agrupa por ETAPA (o nome do estado, igual
+          // em todos), não pelo id de estado de cada sistema.
+          group_by: ["state_detail.name", "priority", "project", "labels", "assignees", "created_by", null],
           order_by: ["sort_order", "-created_at", "-updated_at", "start_date", "-priority", "target_date"],
           type: ["active", "backlog"],
         },
@@ -209,8 +213,8 @@ export const ISSUE_DISPLAY_FILTERS_BY_PAGE: TIssueFiltersToDisplayByPageType = {
       kanban: {
         display_properties: ISSUE_DISPLAY_PROPERTIES_KEYS,
         display_filters: {
-          group_by: ["state_detail.group", "priority", "project", "labels", "assignees", "created_by"],
-          sub_group_by: ["state_detail.group", "priority", "project", "labels", "assignees", "created_by", null],
+          group_by: ["state_detail.name", "priority", "project", "labels", "assignees", "created_by"],
+          sub_group_by: ["state_detail.name", "priority", "project", "labels", "assignees", "created_by", null],
           order_by: ["sort_order", "-created_at", "-updated_at", "start_date", "-priority", "target_date"],
           type: ["active", "backlog"],
         },

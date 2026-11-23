@@ -24,20 +24,23 @@ export type TIssueFilterPriorityObject = {
   icon: string;
 };
 
-export enum EIssueGroupByToServerOptions {
-  "state" = "state_id",
-  "priority" = "priority",
-  "labels" = "labels__id",
-  "state_detail.group" = "state__group",
-  "assignees" = "assignees__id",
-  "cycle" = "cycle_id",
-  "module" = "issue_module__module_id",
-  "target_date" = "target_date",
-  "project" = "project_id",
-  "created_by" = "created_by",
-  // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
-  "team_project" = "project_id",
-}
+export const EIssueGroupByToServerOptions = {
+  state: "state_id",
+  priority: "priority",
+  labels: "labels__id",
+  "state_detail.group": "state__group",
+  // Etapa: a coluna é o nome do estado, igual em todos os sistemas.
+  "state_detail.name": "state__name",
+  assignees: "assignees__id",
+  cycle: "cycle_id",
+  module: "issue_module__module_id",
+  target_date: "target_date",
+  project: "project_id",
+  created_by: "created_by",
+  team_project: "project_id",
+} as const;
+export type EIssueGroupByToServerOptions =
+  (typeof EIssueGroupByToServerOptions)[keyof typeof EIssueGroupByToServerOptions];
 
 export enum EIssueGroupBYServerToProperty {
   "state_id" = "state_id",
@@ -131,6 +134,9 @@ export const ISSUE_GROUP_BY_OPTIONS: {
 }[] = [
   { key: "state", titleTranslationKey: "common.states" },
   { key: "state_detail.group", titleTranslationKey: "common.state_groups" },
+  // Etapa (state_detail.name) só aparece nas telas do espaço de trabalho, onde
+  // "state" não é oferecido: o mesmo rótulo "Estados" não se repete no menu.
+  { key: "state_detail.name", titleTranslationKey: "common.states" },
   { key: "priority", titleTranslationKey: "common.priority" },
   { key: "team_project", titleTranslationKey: "common.team_project" }, // required this on team issues
   { key: "project", titleTranslationKey: "common.project" }, // required this on my issues
