@@ -4,12 +4,13 @@
  * não sabia o que responder ao cliente.
  */
 import prisma from "@db";
+import type { MotivoEscrito } from "@modules/solicitacao/motivo-escrito.rules";
 import { buildComentarioDaRecusa } from "@modules/solicitacao/recusa-da-solicitacao.rules";
 import { markChamadoNaoLido } from "@utils/chamado-nao-lido";
 import { notifyRecusaDaSolicitacao } from "@utils/notifications";
 import { publishRealtime } from "@utils/realtime";
 
-type Recusa = { workspaceId: string; projectId: string; issueId: string; actorId: string; motivo: string };
+type Recusa = { workspaceId: string; projectId: string; issueId: string; actorId: string; motivo: MotivoEscrito };
 
 /** Quem abriu: o registro da triagem guarda; solicitação antiga só tem o criador do chamado. */
 const findQuemAbriu = async (issueId: string): Promise<string | null> => {
@@ -55,6 +56,6 @@ export async function saveRecusaDaSolicitacao(recusa: Recusa): Promise<void> {
     actorId,
     receiverId: quemAbriu,
     issueName: chamado.name,
-    motivo,
+    motivo: motivo.texto,
   });
 }

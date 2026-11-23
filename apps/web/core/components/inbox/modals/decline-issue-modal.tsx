@@ -18,7 +18,7 @@ type Props = {
   isOpen: boolean;
   onClose: () => void;
   /** Recusa com o motivo; a recusa do servidor volta como erro e aparece no campo. */
-  onSubmit: (motivo: string) => Promise<void>;
+  onSubmit: (motivoHtml: string) => Promise<void>;
 };
 
 /**
@@ -33,6 +33,7 @@ export function DeclineIssueModal(props: Props) {
 
   return (
     <ModalDeMotivo
+      editorId={`recusa-${data.id ?? ""}`}
       isOpen={isOpen}
       onClose={onClose}
       onSubmit={onSubmit}

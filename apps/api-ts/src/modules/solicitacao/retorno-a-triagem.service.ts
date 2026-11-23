@@ -1,28 +1,48 @@
 /**
- * "Não atendido": o atendimento diz que o cliente não foi atendido depois que a
- * Qualidade concluiu o chamado. O chamado volta para a Triagem e a solicitação
- * para Pendente, o motivo vira comentário e a Qualidade é avisada no sino.
- * Regras em `atendimento-da-solicitacao.rules.ts`.
+ * A solicitação volta para a triagem da Qualidade, com o motivo:
+ *
+ *  - "Não atendido": o atendimento diz que o cliente não foi atendido depois
+ *    que a Qualidade concluiu o chamado;
+ *  - "Reabrir": o cliente não aceitou a recusa (23/11/2026).
+ *
+ * Nos dois, o chamado volta para a Triagem e a solicitação para Pendente, o
+ * motivo vira comentário e a Qualidade é avisada no sino. Regras em
+ * `atendimento-da-solicitacao.rules.ts` e `reabertura-da-solicitacao.rules.ts`.
  */
 import prisma from "@db";
-import { buildComentarioDoNaoAtendido, STATUS_PENDENTE } from "@modules/solicitacao/atendimento-da-solicitacao.rules";
+import { STATUS_PENDENTE, buildComentarioDoNaoAtendido } from "@modules/solicitacao/atendimento-da-solicitacao.rules";
+import type { MotivoEscrito } from "@modules/solicitacao/motivo-escrito.rules";
+import { buildComentarioDaReabertura } from "@modules/solicitacao/reabertura-da-solicitacao.rules";
 import { buildMudancaDeEtapa, recordActivities } from "@utils/activity";
 import { markChamadoNaoLido } from "@utils/chamado-nao-lido";
 import { findTriageState } from "@utils/intake";
-import { notifyQualityOfNaoAtendido } from "@utils/notifications";
+import { notifyQualidadeDoRetorno, type RetornoATriagem } from "@utils/notifications";
 import { publishRealtime } from "@utils/realtime";
 
-type NaoAtendido = { workspaceId: string; projectId: string; issueId: string; actorId: string; motivo: string };
+/** O comentário que cada retorno deixa no chamado. */
+const COMENTARIO_DO_RETORNO: Record<RetornoATriagem, (motivo: MotivoEscrito) => MotivoEscrito> = {
+  nao_atendido: buildComentarioDoNaoAtendido,
+  reaberta: buildComentarioDaReabertura,
+};
 
-export async function saveNaoAtendido(pedido: NaoAtendido): Promise<void> {
-  const { workspaceId, projectId, issueId, actorId, motivo } = pedido;
+type Retorno = {
+  workspaceId: string;
+  projectId: string;
+  issueId: string;
+  actorId: string;
+  motivo: MotivoEscrito;
+  retorno: RetornoATriagem;
+};
+
+export async function saveRetornoATriagem(pedido: Retorno): Promise<void> {
+  const { workspaceId, projectId, issueId, actorId, motivo, retorno } = pedido;
   const antes = await prisma.issue.findUniqueOrThrow({
     where: { id: issueId },
     include: { state: { select: { group: true, name: true } } },
   });
   const triagem = await findTriageState(projectId);
   if (!triagem) throw new Error("Sistema sem etapa de triagem.");
-  const comentario = buildComentarioDoNaoAtendido(motivo);
+  const comentario = COMENTARIO_DO_RETORNO[retorno](motivo);
 
   await prisma.$transaction([
     prisma.issue.update({
@@ -51,7 +71,15 @@ export async function saveNaoAtendido(pedido: NaoAtendido): Promise<void> {
   const mudancaDeEtapa = await buildMudancaDeEtapa(antes, triagem.id);
   if (mudancaDeEtapa) await recordActivities({ issueId, workspaceId, projectId, actorId }, [mudancaDeEtapa]);
   await markChamadoNaoLido({ issueId, actorId });
-  await notifyQualityOfNaoAtendido({ workspaceId, projectId, issueId, actorId, issueName: antes.name, motivo });
+  await notifyQualidadeDoRetorno({
+    workspaceId,
+    projectId,
+    issueId,
+    actorId,
+    issueName: antes.name,
+    motivo: motivo.texto,
+    retorno,
+  });
 
   publishRealtime(workspaceId, {
     entity: "intake",

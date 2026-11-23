@@ -94,10 +94,21 @@ export class InboxIssueService extends APIService {
       });
   }
 
-  /** "Não atendido": o chamado volta para a triagem com o motivo (mínimo de 10 caracteres). */
-  async markNaoAtendido(workspaceSlug: string, projectId: string, issueId: string, motivo: string): Promise<void> {
+  /** "Não atendido": o chamado volta para a triagem com o motivo do editor (mínimo de 10 caracteres de texto). */
+  async markNaoAtendido(workspaceSlug: string, projectId: string, issueId: string, motivoHtml: string): Promise<void> {
     return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/inbox-issues/${issueId}/nao-atendido/`, {
-      motivo,
+      motivo_html: motivoHtml,
+    })
+      .then(() => undefined)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  /** Reabrir a solicitação recusada: volta para a triagem com o motivo do editor. */
+  async reopen(workspaceSlug: string, projectId: string, issueId: string, motivoHtml: string): Promise<void> {
+    return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/inbox-issues/${issueId}/reabrir/`, {
+      motivo_html: motivoHtml,
     })
       .then(() => undefined)
       .catch((error) => {
