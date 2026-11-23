@@ -1,4 +1,6 @@
-import entityService, { type TEntity, entityTypeLabel } from "@/services/entity.service";
+import { type TEntity, entityTypeLabel } from "@/services/entity.service";
+import { useEntities } from "@/hooks/use-entities";
+import { readEntidadeDoChamado } from "@/helpers/entidade-do-chamado.helper";
 import type { TIssue } from "@plane/types";
 import { cn } from "@plane/utils";
 import { Building2, Search, X } from "lucide-react";
@@ -22,31 +24,12 @@ export const SpreadsheetEntityColumn = observer(function SpreadsheetEntityColumn
   const { workspaceSlug } = useParams();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [entities, setEntities] = useState<TEntity[]>([]);
-  const [loading, setLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  // Lista compartilhada: uma busca para a tabela inteira, não uma por linha.
+  const { entities = [], isLoading: loading } = useEntities(workspaceSlug?.toString());
 
   const entityId = (issue as any).entity_id as string | null | undefined;
-  const issueEntity = (issue as any).entity as TEntity | undefined;
-  const selectedEntity = entities.find((e) => e.id === entityId) ?? issueEntity ?? null;
-
-  useEffect(() => {
-    if (!entityId || entities.some((entity) => entity.id === entityId) || !workspaceSlug) return;
-    setLoading(true);
-    entityService
-      .list(workspaceSlug.toString())
-      .then(setEntities)
-      .finally(() => setLoading(false));
-  }, [entityId, entities, workspaceSlug]);
-
-  useEffect(() => {
-    if (!open || !workspaceSlug) return;
-    setLoading(true);
-    entityService
-      .list(workspaceSlug.toString())
-      .then(setEntities)
-      .finally(() => setLoading(false));
-  }, [open, workspaceSlug]);
+  const selectedEntity = readEntidadeDoChamado<TEntity>(entities, issue as any);
 
   useEffect(() => {
     if (!open) return;

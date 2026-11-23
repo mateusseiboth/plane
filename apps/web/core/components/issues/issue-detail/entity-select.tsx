@@ -1,5 +1,7 @@
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
-import entityService, { type TEntity, entityTypeLabel } from "@/services/entity.service";
+import { type TEntity, entityTypeLabel } from "@/services/entity.service";
+import { useEntities } from "@/hooks/use-entities";
+import { readEntidadeDoChamado } from "@/helpers/entidade-do-chamado.helper";
 import { cn } from "@plane/utils";
 import { Building2, ChevronDown, Search, X } from "lucide-react";
 import { observer } from "mobx-react";
@@ -30,33 +32,12 @@ export const IssueEntitySelect = observer(function IssueEntitySelect({
   const issue = getIssueById(issueId);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [entities, setEntities] = useState<TEntity[]>([]);
-  const [loading, setLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  // Lista compartilhada (cache do SWR): a inativa vem do próprio chamado.
+  const { entities = [], isLoading: loading } = useEntities(workspaceSlug);
 
   const currentEntityId = (issue as any)?.entity_id as string | null | undefined;
-  const issueEntity = (issue as any)?.entity as TEntity | undefined;
-  const currentEntity = entities.find((e) => e.id === currentEntityId);
-  const selectedEntity = currentEntity ?? issueEntity ?? null;
-
-  useEffect(() => {
-    if (!currentEntityId || entities.some((entity) => entity.id === currentEntityId)) return;
-
-    setLoading(true);
-    entityService
-      .list(workspaceSlug)
-      .then(setEntities)
-      .finally(() => setLoading(false));
-  }, [currentEntityId, entities, workspaceSlug]);
-
-  useEffect(() => {
-    if (!open) return;
-    setLoading(true);
-    entityService
-      .list(workspaceSlug)
-      .then(setEntities)
-      .finally(() => setLoading(false));
-  }, [open, workspaceSlug]);
+  const selectedEntity = readEntidadeDoChamado<TEntity>(entities, (issue ?? {}) as any);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -97,7 +78,7 @@ export const IssueEntitySelect = observer(function IssueEntitySelect({
           "flex h-7.5 w-full items-center gap-1.5 rounded px-2 py-1 text-body-xs-regular",
           "text-left transition-colors hover:bg-surface-2",
           disabled && "cursor-not-allowed opacity-60",
-          currentEntity ? "" : "text-secondary-text"
+          selectedEntity ? "" : "text-secondary-text"
         )}
       >
         <Building2 className="text-secondary-text h-3.5 w-3.5 shrink-0" />
@@ -114,7 +95,7 @@ export const IssueEntitySelect = observer(function IssueEntitySelect({
             <X className="h-3 w-3" />
           </span>
         )}
-        {!currentEntity && <ChevronDown className="text-secondary-text h-3 w-3 shrink-0" />}
+        {!selectedEntity && <ChevronDown className="text-secondary-text h-3 w-3 shrink-0" />}
       </button>
 
       {open && (

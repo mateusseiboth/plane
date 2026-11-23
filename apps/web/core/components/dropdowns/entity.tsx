@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Building2, ChevronDown, X, Search } from "lucide-react";
 import { cn } from "@plane/utils";
-import entityService, { type TEntity, entityTypeLabel } from "@/services/entity.service";
+import { type TEntity, entityTypeLabel } from "@/services/entity.service";
+import { useEntities } from "@/hooks/use-entities";
 
 type Props = {
   value: string | null | undefined;
@@ -27,20 +28,11 @@ export function EntityDropdown({
 }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [entities, setEntities] = useState<TEntity[]>([]);
-  const [loading, setLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  // Lista compartilhada (cache do SWR) com os filtros e as demais caixas.
+  const { entities = [], isLoading: loading } = useEntities(workspaceSlug);
 
   const selected = entities.find((e) => e.id === value);
-
-  useEffect(() => {
-    if (!open) return;
-    setLoading(true);
-    entityService
-      .list(workspaceSlug)
-      .then(setEntities)
-      .finally(() => setLoading(false));
-  }, [open, workspaceSlug]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
