@@ -34,8 +34,8 @@ import type { IQuickActionProps, TRenderQuickActions } from "../list/list-view-t
 import { getSourceFromDropPayload } from "../utils";
 import { KanBan } from "./default";
 import { KanBanSwimLanes } from "./swimlanes";
-import {useWorkItemFilterInstance} from "@/hooks/store/work-item-filters/use-work-item-filter-instance";
-import type {IWorkItemFilterInstance} from "@plane/shared-state";
+import { useWorkItemFilterInstance } from "@/hooks/store/work-item-filters/use-work-item-filter-instance";
+import type { IWorkItemFilterInstance } from "@plane/shared-state";
 
 /**
  * Quais colunas o quadro mostra quando se agrupa por etapa.
@@ -61,7 +61,6 @@ const etapasPermitidasPeloFiltro = (filtro: IWorkItemFilterInstance | undefined)
     .filter((v): v is string => typeof v === "string" && v.length > 0);
   return valores.length ? valores : undefined;
 };
-
 
 export type KanbanStoreType =
   | EIssuesStoreType.PROJECT

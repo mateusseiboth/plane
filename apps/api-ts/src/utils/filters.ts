@@ -7,7 +7,7 @@
 // translates that map into a Prisma `where` (it needs prisma to resolve
 // state groups → state ids).
 import prisma from "@db";
-import {instanteDaEntrada} from "@utils/prazo";
+import { instanteDaEntrada } from "@utils/prazo";
 
 type FilterMap = Record<string, string[]>;
 
@@ -122,23 +122,24 @@ export function normalizeFilters(query: Record<string, unknown>): FilterMap {
 export async function applyIssueFilters(
   where: any,
   filters: FilterMap,
-  scope: {projectId?: string; workspaceId?: string},
+  scope: { projectId?: string; workspaceId?: string }
 ): Promise<any> {
-  if (filters.priority?.length) where.priority = {in: filters.priority};
-  if (filters.created_by?.length) where.createdById = {in: filters.created_by};
+  if (filters.priority?.length) where.priority = { in: filters.priority };
+  if (filters.created_by?.length) where.createdById = { in: filters.created_by };
   // entity (cliente/órgão) — ids are workspace-scoped, so the same set works at
   // both the project and the workspace level.
-  if (filters.entity?.length) where.entityId = {in: filters.entity};
-  if (filters.project?.length) where.projectId = where.projectId ? where.projectId : {in: filters.project};
-  if (filters.assignees?.length) where.assignees = {some: {assigneeId: {in: filters.assignees}, deletedAt: null}};
+  if (filters.entity?.length) where.entityId = { in: filters.entity };
+  if (filters.project?.length) where.projectId = where.projectId ? where.projectId : { in: filters.project };
+  if (filters.assignees?.length) where.assignees = { some: { assigneeId: { in: filters.assignees }, deletedAt: null } };
   // IssueMention.mentionId (não `mentionedId`): o nome errado fazia o Prisma
   // rejeitar a query inteira, então filtrar por menção devolvia 500.
-  if (filters.mentions?.length) where.mentions = {some: {mentionId: {in: filters.mentions}, deletedAt: null}};
+  if (filters.mentions?.length) where.mentions = { some: { mentionId: { in: filters.mentions }, deletedAt: null } };
   // subscriber_id é oferecido no painel de filtros de "Meus chamados"; sem esta
   // linha a chave era normalizada e depois descartada (filtro sem efeito).
-  if (filters.subscriber?.length) where.subscribers = {some: {subscriberId: {in: filters.subscriber}, deletedAt: null}};
-  if (filters.cycle?.length) where.cycleIssues = {some: {cycleId: {in: filters.cycle}, deletedAt: null}};
-  if (filters.module?.length) where.moduleIssues = {some: {moduleId: {in: filters.module}, deletedAt: null}};
+  if (filters.subscriber?.length)
+    where.subscribers = { some: { subscriberId: { in: filters.subscriber }, deletedAt: null } };
+  if (filters.cycle?.length) where.cycleIssues = { some: { cycleId: { in: filters.cycle }, deletedAt: null } };
+  if (filters.module?.length) where.moduleIssues = { some: { moduleId: { in: filters.module }, deletedAt: null } };
 
   // labels — workspace-level views deduplicate labels by name, so a single selected
   // label id must match every same-named label across the workspace's projects.
@@ -146,19 +147,19 @@ export async function applyIssueFilters(
     const labelIdSet = new Set<string>(filters.labels);
     if (scope.workspaceId) {
       const names = await prisma.label.findMany({
-        where: {id: {in: filters.labels}, deletedAt: null},
-        select: {name: true},
+        where: { id: { in: filters.labels }, deletedAt: null },
+        select: { name: true },
         distinct: ["name"],
       });
       if (names.length) {
         const sameName = await prisma.label.findMany({
-          where: {name: {in: names.map((l) => l.name)}, workspaceId: scope.workspaceId, deletedAt: null},
-          select: {id: true},
+          where: { name: { in: names.map((l) => l.name) }, workspaceId: scope.workspaceId, deletedAt: null },
+          select: { id: true },
         });
         for (const l of sameName) labelIdSet.add(l.id);
       }
     }
-    where.labels = {some: {labelId: {in: [...labelIdSet]}, deletedAt: null}};
+    where.labels = { some: { labelId: { in: [...labelIdSet] }, deletedAt: null } };
   }
 
   // state ids — combine explicit state ids and state-group resolution
@@ -167,14 +168,14 @@ export async function applyIssueFilters(
   // must match every same-named state across the workspace's projects.
   if (scope.workspaceId && filters.state?.length) {
     const names = await prisma.state.findMany({
-      where: {id: {in: filters.state}, deletedAt: null},
-      select: {name: true},
+      where: { id: { in: filters.state }, deletedAt: null },
+      select: { name: true },
       distinct: ["name"],
     });
     if (names.length) {
       const sameName = await prisma.state.findMany({
-        where: {name: {in: names.map((s) => s.name)}, workspaceId: scope.workspaceId, deletedAt: null},
-        select: {id: true},
+        where: { name: { in: names.map((s) => s.name) }, workspaceId: scope.workspaceId, deletedAt: null },
+        select: { id: true },
       });
       for (const s of sameName) stateIdSet.add(s.id);
     }
@@ -182,12 +183,12 @@ export async function applyIssueFilters(
   if (filters.state_group?.length) {
     const states = await prisma.state.findMany({
       where: {
-        group: {in: filters.state_group},
+        group: { in: filters.state_group },
         deletedAt: null,
-        ...(scope.projectId ? {projectId: scope.projectId} : {}),
-        ...(scope.workspaceId ? {workspaceId: scope.workspaceId} : {}),
+        ...(scope.projectId ? { projectId: scope.projectId } : {}),
+        ...(scope.workspaceId ? { workspaceId: scope.workspaceId } : {}),
       },
-      select: {id: true},
+      select: { id: true },
     });
     for (const s of states) stateIdSet.add(s.id);
   }
@@ -195,8 +196,8 @@ export async function applyIssueFilters(
   // VAZIA. Antes o `where.stateId` simplesmente não era aplicado e a listagem
   // vinha inteira — filtrar por um grupo que o projeto não possui parecia
   // "filtro ignorado" em vez de "nenhum resultado".
-  if (stateIdSet.size) where.stateId = {in: [...stateIdSet]};
-  else if (filters.state?.length || filters.state_group?.length) where.stateId = {in: []};
+  if (stateIdSet.size) where.stateId = { in: [...stateIdSet] };
+  else if (filters.state?.length || filters.state_group?.length) where.stateId = { in: [] };
 
   // Datas. O front manda os limites de um intervalo como ENTRADAS SEPARADAS —
   // `toArray` quebra a query em vírgulas —, cada uma no formato Django
@@ -289,7 +290,7 @@ export function restringirAoGrupo(doFiltro: unknown, doGrupo: unknown): unknown 
   const lista = (v: unknown): string[] | null => {
     if (typeof v === "string") return [v];
     if (Array.isArray(v)) return v as string[];
-    if (v && typeof v === "object" && Array.isArray((v as {in?: unknown}).in)) return (v as {in: string[]}).in;
+    if (v && typeof v === "object" && Array.isArray((v as { in?: unknown }).in)) return (v as { in: string[] }).in;
     return null;
   };
 
@@ -297,7 +298,7 @@ export function restringirAoGrupo(doFiltro: unknown, doGrupo: unknown): unknown 
   if (!grupo) return doGrupo;
 
   const filtro = lista(doFiltro);
-  if (!filtro) return {in: grupo};
+  if (!filtro) return { in: grupo };
 
-  return {in: grupo.filter((v) => filtro.includes(v))};
+  return { in: grupo.filter((v) => filtro.includes(v)) };
 }
