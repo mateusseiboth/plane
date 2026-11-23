@@ -107,6 +107,12 @@ export class WorkspaceIssues extends BaseIssuesStore implements IWorkspaceIssues
         this.setLoader(loadType);
       });
       this.clear(!isExistingPaginationOptions);
+      // Grava as opções já na saída, não na resposta: o modelo do setor é
+      // reaplicado com a primeira busca no ar, e sem as opções a mudança de
+      // filtro não refazia a busca (a lista ficava sem filtro, com os chips).
+      runInAction(() => {
+        this.paginationOptions = options;
+      });
 
       // get params from pagination options
       const params = this.issueFilterStore?.getFilterParams(options, viewId, undefined, undefined, undefined);
