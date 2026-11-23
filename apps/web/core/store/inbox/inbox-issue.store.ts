@@ -33,10 +33,12 @@ export interface IInboxIssueStore {
   duplicate_issue_detail: TInboxDuplicateIssueDetails | undefined;
   // actions
   updateInboxIssueStatus: (status: TInboxIssueStatus) => Promise<void>; // accept, decline
-  /** Recusa com o motivo, que vai para quem abriu. Repassa a recusa do servidor para a tela mostrar no campo. */
-  declineInboxIssue: (motivo: string) => Promise<void>;
+  /** Recusa com o motivo (HTML do editor), que vai para quem abriu. Repassa a recusa do servidor para a tela mostrar no campo. */
+  declineInboxIssue: (motivoHtml: string) => Promise<void>;
   /** O atendimento diz que o cliente não foi atendido: volta para a triagem. */
-  markNaoAtendido: (motivo: string) => Promise<void>;
+  markNaoAtendido: (motivoHtml: string) => Promise<void>;
+  /** O cliente não aceitou a recusa: a solicitação recusada volta para a triagem. */
+  reopenInboxIssue: (motivoHtml: string) => Promise<void>;
   /** No atendimento: encaminha para a triagem ou encerra com a resposta. */
   sendParaATriagem: () => Promise<void>;
   closeNoAtendimento: (respostaHtml: string) => Promise<void>;
@@ -97,6 +99,7 @@ export class InboxIssueStore implements IInboxIssueStore {
       updateInboxIssueStatus: action,
       declineInboxIssue: action,
       markNaoAtendido: action,
+      reopenInboxIssue: action,
       sendParaATriagem: action,
       closeNoAtendimento: action,
       updateInboxIssueDuplicateTo: action,
@@ -153,13 +156,13 @@ export class InboxIssueStore implements IInboxIssueStore {
     }
   };
 
-  declineInboxIssue = async (motivo: string) => {
+  declineInboxIssue = async (motivoHtml: string) => {
     if (!this.issue.id) return;
     const wasPending = this.status === EInboxIssueStatus.PENDING;
     const recusada = await this.inboxIssueService.update(this.workspaceSlug, this.projectId, this.issue.id, {
       status: EInboxIssueStatus.DECLINED,
-      motivo,
-    } as Partial<TInboxIssue> & { motivo: string });
+      motivo_html: motivoHtml,
+    } as Partial<TInboxIssue> & { motivo_html: string });
     runInAction(() => {
       set(this, "status", recusada?.status);
       if (!wasPending) return;
@@ -170,9 +173,15 @@ export class InboxIssueStore implements IInboxIssueStore {
     });
   };
 
-  markNaoAtendido = async (motivo: string) => {
+  markNaoAtendido = async (motivoHtml: string) => {
     if (!this.issue.id) return;
-    await this.inboxIssueService.markNaoAtendido(this.workspaceSlug, this.projectId, this.issue.id, motivo);
+    await this.inboxIssueService.markNaoAtendido(this.workspaceSlug, this.projectId, this.issue.id, motivoHtml);
+    await this.refetchDepoisDaDecisao();
+  };
+
+  reopenInboxIssue = async (motivoHtml: string) => {
+    if (!this.issue.id) return;
+    await this.inboxIssueService.reopen(this.workspaceSlug, this.projectId, this.issue.id, motivoHtml);
     await this.refetchDepoisDaDecisao();
   };
 

@@ -8,7 +8,7 @@ type Props = {
   data: Partial<TIssue>;
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (motivo: string) => Promise<void>;
+  onSubmit: (motivoHtml: string) => Promise<void>;
 };
 
 /** "Não atendido": o motivo vai para a Qualidade e o chamado volta para a triagem. */
@@ -19,6 +19,7 @@ export function NaoAtendidoModal(props: Props) {
 
   return (
     <ModalDeMotivo
+      editorId={`nao-atendido-${data.id ?? ""}`}
       isOpen={isOpen}
       onClose={onClose}
       onSubmit={onSubmit}

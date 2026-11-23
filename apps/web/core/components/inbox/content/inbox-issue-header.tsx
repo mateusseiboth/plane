@@ -44,6 +44,8 @@ import type { IInboxIssueStore } from "@/store/inbox/inbox-issue.store";
 import { InboxIssueStatus } from "../inbox-issue-status";
 import { DeclineIssueModal } from "@/components/inbox/modals/decline-issue-modal";
 import { NaoAtendidoModal } from "@/components/inbox/modals/nao-atendido-modal";
+import { ReabrirModal } from "@/components/inbox/modals/reabrir-modal";
+import { isReaberturaPermitida } from "@/components/inbox/content/reabertura-da-solicitacao";
 import { EncerrarNoAtendimentoModal } from "@/components/inbox/modals/encerrar-no-atendimento-modal";
 import { isDecisaoNoAtendimento } from "@/components/inbox/content/decisao-no-atendimento";
 import { isConfirmacaoDoAtendimento } from "@/components/inbox/content/confirmacao-do-atendimento";
@@ -80,6 +82,7 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
   const [acceptIssueModal, setAcceptIssueModal] = useState(false);
   const [declineIssueModal, setDeclineIssueModal] = useState(false);
   const [naoAtendidoModal, setNaoAtendidoModal] = useState(false);
+  const [reabrirModal, setReabrirModal] = useState(false);
   const [encerrarModal, setEncerrarModal] = useState(false);
   const [deleteIssueModal, setDeleteIssueModal] = useState(false);
   // store
@@ -118,6 +121,8 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
     isQuemAbriu: isCreator,
     can,
   });
+  // Recusada que o cliente não aceitou: quem abriu, o Atendimento ou quem tria reabre.
+  const canReabrir = isReaberturaPermitida({ status: inboxIssue?.status, isQuemAbriu: isCreator, can });
   // days left for snooze
   const numberOfDaysLeft = findHowManyDaysLeft(inboxIssue?.snoozed_till);
 
@@ -153,9 +158,9 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
 
   // A recusa do servidor (motivo curto, função sem permissão) sobe para o modal
   // mostrar no campo; só a recusa aceita fecha e segue para a próxima.
-  const handleInboxIssueDecline = async (motivo: string) => {
+  const handleInboxIssueDecline = async (motivoHtml: string) => {
     const nextOrPreviousIssueId = redirectIssue();
-    await inboxIssue?.declineInboxIssue(motivo);
+    await inboxIssue?.declineInboxIssue(motivoHtml);
     setDeclineIssueModal(false);
     handleRedirection(nextOrPreviousIssueId);
   };
@@ -205,10 +210,18 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
 
   // "Não atendido": o chamado volta para a triagem com o motivo. A recusa do
   // servidor sobe para o modal mostrar no campo.
-  const handleNaoAtendido = async (motivo: string) => {
-    await inboxIssue?.markNaoAtendido(motivo);
+  const handleNaoAtendido = async (motivoHtml: string) => {
+    await inboxIssue?.markNaoAtendido(motivoHtml);
     setNaoAtendidoModal(false);
     setToast({ type: TOAST_TYPE.SUCCESS, title: "Devolvida para a triagem", message: "A Qualidade foi avisada." });
+  };
+
+  // Reabrir: a recusada volta para a triagem com o motivo. A recusa do servidor
+  // sobe para o modal mostrar abaixo do editor.
+  const handleReabrir = async (motivoHtml: string) => {
+    await inboxIssue?.reopenInboxIssue(motivoHtml);
+    setReabrirModal(false);
+    setToast({ type: TOAST_TYPE.SUCCESS, title: "Solicitação reaberta", message: "A Qualidade foi avisada." });
   };
 
   const handleInboxIssueSnooze = async (date: Date) => {
@@ -349,6 +362,12 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
           onClose={() => setNaoAtendidoModal(false)}
           onSubmit={handleNaoAtendido}
         />
+        <ReabrirModal
+          data={inboxIssue?.issue || {}}
+          isOpen={reabrirModal}
+          onClose={() => setReabrirModal(false)}
+          onSubmit={handleReabrir}
+        />
         <DeleteInboxIssueModal
           data={inboxIssue?.issue}
           isOpen={deleteIssueModal}
@@ -460,6 +479,12 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
                   Não atendido
                 </Button>
               </div>
+            )}
+
+            {canReabrir && (
+              <Button variant="secondary" size="lg" onClick={() => setReabrirModal(true)}>
+                Reabrir
+              </Button>
             )}
 
             {isAcceptedOrDeclined ? (

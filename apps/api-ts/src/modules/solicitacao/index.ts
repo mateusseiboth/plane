@@ -12,8 +12,15 @@
  * `POST /workspaces/:slug/projects/:project_id/inbox-issues/:issue_id/nao-atendido/`
  *
  * O atendimento diz que o cliente NÃO foi atendido depois que a Qualidade
- * concluiu: exige `motivo` e devolve o chamado para a triagem. Regras em
- * ./atendimento-da-solicitacao.rules, efeitos em ./nao-atendido.service.
+ * concluiu: exige o motivo (`motivo_html` do editor, ou `motivo` em texto puro)
+ * e devolve o chamado para a triagem. Regras em ./atendimento-da-solicitacao.rules,
+ * efeitos em ./retorno-a-triagem.service.
+ *
+ * `POST /workspaces/:slug/projects/:project_id/inbox-issues/:issue_id/reabrir/`
+ *
+ * A solicitação RECUSADA volta para a triagem porque o cliente não aceitou a
+ * recusa: mesmo corte de quem pode e mesmo motivo obrigatório do Não atendido.
+ * Regras em ./reabertura-da-solicitacao.rules.
  *
  * `POST .../inbox-issues/:issue_id/encaminhar/` e `.../encerrar-no-atendimento/`
  *
@@ -48,7 +55,13 @@ import {
   isQuemConfirmaAtendimento,
   readMotivoDoNaoAtendido,
 } from "@modules/solicitacao/atendimento-da-solicitacao.rules";
-import { saveNaoAtendido } from "@modules/solicitacao/nao-atendido.service";
+import { saveRetornoATriagem } from "@modules/solicitacao/retorno-a-triagem.service";
+import {
+  MENSAGEM_NAO_RECUSADA,
+  MENSAGEM_SEM_PERMISSAO as SEM_PERMISSAO_PARA_REABRIR,
+  isRecusada,
+  readMotivoDaReabertura,
+} from "@modules/solicitacao/reabertura-da-solicitacao.rules";
 import {
   MENSAGEM_FORA_DO_ATENDIMENTO,
   MENSAGEM_SEM_PERMISSAO as SEM_PERMISSAO_NO_ATENDIMENTO,
@@ -81,6 +94,43 @@ const findDecisaoNoAtendimento = async (
   return { decisao: { workspaceId: ws.id, projectId: project_id, issueId: issue_id, autor: user } };
 };
 
+type SolicitacaoDeQuemConfirma =
+  | { erro: { status: number; detail: string } }
+  | {
+      solicitacao: { status: number; grupoDaEtapa: string | null };
+      retorno: { workspaceId: string; projectId: string; issueId: string };
+    };
+
+/**
+ * A solicitação, já conferindo quem diz se ela foi atendida (quem abriu, o
+ * Atendimento ou quem tria): é o mesmo corte do Não atendido e do Reabrir.
+ */
+const findSolicitacaoDeQuemConfirma = async (
+  { slug, project_id, issue_id }: { slug: string; project_id: string; issue_id: string },
+  user: { id: string },
+  semPermissao: string
+): Promise<SolicitacaoDeQuemConfirma> => {
+  const ws = await getWorkspaceOrFail(slug);
+  const { member } = await getProjectOrFail(ws.id, project_id, user.id);
+  const solicitacao = await prisma.intakeIssue.findFirst({
+    where: { issueId: issue_id, projectId: project_id, deletedAt: null },
+    select: {
+      status: true,
+      createdById: true,
+      issue: { select: { createdById: true, state: { select: { group: true } } } },
+    },
+  });
+  if (!solicitacao) return { erro: { status: 404, detail: "Solicitação não encontrada." } };
+  const quemAbriu = solicitacao.createdById ?? solicitacao.issue?.createdById ?? null;
+  const role = await resolveMemberRole(ws.id, member as any);
+  if (!isQuemConfirmaAtendimento({ isQuemAbriu: quemAbriu === user.id, role }))
+    return { erro: { status: 403, detail: semPermissao } };
+  return {
+    solicitacao: { status: solicitacao.status, grupoDaEtapa: solicitacao.issue?.state?.group ?? null },
+    retorno: { workspaceId: ws.id, projectId: project_id, issueId: issue_id },
+  };
+};
+
 export const solicitacaoModule = new Elysia({ prefix: "/workspaces/:slug" })
   .use(authPlugin)
   .get("/sistemas-para-solicitacao/", async ({ params: { slug }, user }) => {
@@ -97,40 +147,34 @@ export const solicitacaoModule = new Elysia({ prefix: "/workspaces/:slug" })
     await requireWorkspaceMember(ws.id, user.id);
     return readResumoDaTriagem(ws.id, user.id);
   })
-  .post(
-    "/projects/:project_id/inbox-issues/:issue_id/nao-atendido/",
-    async ({ params: { slug, project_id, issue_id }, body, user, set }) => {
-      const ws = await getWorkspaceOrFail(slug);
-      const { member } = await getProjectOrFail(ws.id, project_id, user.id);
-      const solicitacao = await prisma.intakeIssue.findFirst({
-        where: { issueId: issue_id, projectId: project_id, deletedAt: null },
-        select: {
-          status: true,
-          createdById: true,
-          issue: { select: { createdById: true, state: { select: { group: true } } } },
-        },
-      });
-      if (!solicitacao) {
-        set.status = 404;
-        return { detail: "Solicitação não encontrada." };
-      }
-      const quemAbriu = solicitacao.createdById ?? solicitacao.issue?.createdById ?? null;
-      const role = await resolveMemberRole(ws.id, member as any);
-      if (!isQuemConfirmaAtendimento({ isQuemAbriu: quemAbriu === user.id, role })) {
-        set.status = 403;
-        return { detail: MENSAGEM_SEM_PERMISSAO };
-      }
-      if (
-        !isAguardandoConfirmacao({ status: solicitacao.status, grupoDaEtapa: solicitacao.issue?.state?.group ?? null })
-      ) {
-        set.status = 400;
-        return { detail: MENSAGEM_NAO_CONCLUIDO };
-      }
-      const motivo = readMotivoDoNaoAtendido((body ?? {}) as { motivo?: unknown });
-      await saveNaoAtendido({ workspaceId: ws.id, projectId: project_id, issueId: issue_id, actorId: user.id, motivo });
-      return { id: issue_id, status: -2 };
+  .post("/projects/:project_id/inbox-issues/:issue_id/nao-atendido/", async ({ params, body, user, set }) => {
+    const achado = await findSolicitacaoDeQuemConfirma(params, user, MENSAGEM_SEM_PERMISSAO);
+    if ("erro" in achado) {
+      set.status = achado.erro.status;
+      return { detail: achado.erro.detail };
     }
-  )
+    if (!isAguardandoConfirmacao(achado.solicitacao)) {
+      set.status = 400;
+      return { detail: MENSAGEM_NAO_CONCLUIDO };
+    }
+    const motivo = readMotivoDoNaoAtendido((body ?? {}) as { motivo?: unknown; motivo_html?: unknown });
+    await saveRetornoATriagem({ ...achado.retorno, actorId: user.id, motivo, retorno: "nao_atendido" });
+    return { id: params.issue_id, status: -2 };
+  })
+  .post("/projects/:project_id/inbox-issues/:issue_id/reabrir/", async ({ params, body, user, set }) => {
+    const achado = await findSolicitacaoDeQuemConfirma(params, user, SEM_PERMISSAO_PARA_REABRIR);
+    if ("erro" in achado) {
+      set.status = achado.erro.status;
+      return { detail: achado.erro.detail };
+    }
+    if (!isRecusada(achado.solicitacao.status)) {
+      set.status = 400;
+      return { detail: MENSAGEM_NAO_RECUSADA };
+    }
+    const motivo = readMotivoDaReabertura((body ?? {}) as { motivo?: unknown; motivo_html?: unknown });
+    await saveRetornoATriagem({ ...achado.retorno, actorId: user.id, motivo, retorno: "reaberta" });
+    return { id: params.issue_id, status: -2 };
+  })
   .get("/atendentes/", async ({ params: { slug }, user }) => {
     const ws = await getWorkspaceOrFail(slug);
     await requireWorkspaceMember(ws.id, user.id);

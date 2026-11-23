@@ -41,18 +41,30 @@ export async function notifyQualityOfIntake(opts: {
   });
 }
 
+/** O aviso de cada caminho que devolve a solicitação para a triagem. */
+export const AVISOS_DE_RETORNO_A_TRIAGEM = {
+  /** O atendimento disse que o cliente NÃO foi atendido depois da conclusão. */
+  nao_atendido: { title: "Não atendida: voltou para a triagem", type: "intake_not_fulfilled" },
+  /** O cliente não aceitou a recusa e o atendimento reabriu. */
+  reaberta: { title: "Solicitação reaberta: voltou para a triagem", type: "intake_reopened" },
+} as const;
+
+export type RetornoATriagem = keyof typeof AVISOS_DE_RETORNO_A_TRIAGEM;
+
 /**
- * O atendimento disse que o cliente NÃO foi atendido: o chamado voltou para a
- * triagem e a Qualidade do projeto precisa ver o que faltou.
+ * A solicitação voltou para a triagem (não atendida ou reaberta): a Qualidade do
+ * projeto precisa ver o motivo.
  */
-export async function notifyQualityOfNaoAtendido(opts: {
+export async function notifyQualidadeDoRetorno(opts: {
   workspaceId: string;
   projectId: string;
   issueId: string;
   actorId: string;
   issueName: string;
   motivo: string;
+  retorno: RetornoATriagem;
 }): Promise<void> {
+  const aviso = AVISOS_DE_RETORNO_A_TRIAGEM[opts.retorno];
   const receivers = (await findQualidadeDoProjeto(opts.projectId)).filter((id) => id !== opts.actorId);
   if (!receivers.length) return;
   avisarSino(opts.workspaceId, receivers);
@@ -63,11 +75,11 @@ export async function notifyQualityOfNaoAtendido(opts: {
       issueId: opts.issueId,
       receiverId,
       actorId: opts.actorId,
-      title: "Não atendida: voltou para a triagem",
+      title: aviso.title,
       message: `${opts.issueName}: ${opts.motivo}`.slice(0, 200),
       entity: "intake",
       entityId: opts.issueId,
-      data: { type: "intake_not_fulfilled" },
+      data: { type: aviso.type },
       triggered: "intake",
     })),
   });
