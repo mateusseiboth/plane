@@ -1,5 +1,6 @@
 // Shared serialization helpers — converts Prisma camelCase to frontend snake_case
 import { formatNumeroDoChamado } from "@utils/numero-do-chamado";
+import { isDevolvido } from "@modules/solicitacao/devolucao-a-triagem.rules";
 import { buildSolicitacaoDoChamado } from "@utils/solicitacao-de-origem";
 
 export function isoDate(d: any): string | null {
@@ -141,6 +142,8 @@ export function serializeIssue(issue: any): Record<string, unknown> {
     state__group: issue.state?.group ?? null,
     state__color: issue.state?.color ?? null,
     state__name: issue.state?.name ?? null,
+    // Devolvido à Qualidade e ainda na triagem: o contorno do card (ver devolucao-a-triagem.rules).
+    is_devolvido: isDevolvido({ devolvidoEm: issue.devolvidoEm ?? null, grupoDaEtapa: issue.state?.group }),
 
     entity_id: issue.entityId ?? null,
     entity: issue.entity

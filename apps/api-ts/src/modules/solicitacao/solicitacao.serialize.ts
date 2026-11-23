@@ -6,6 +6,7 @@
  */
 import type { Prisma } from "@prisma/client";
 import { formatNumeroDoChamado } from "@utils/numero-do-chamado";
+import { isDevolvido } from "@modules/solicitacao/devolucao-a-triagem.rules";
 
 export const INCLUDE_DO_CHAMADO_DA_SOLICITACAO = {
   state: { select: { id: true, group: true } },
@@ -13,6 +14,12 @@ export const INCLUDE_DO_CHAMADO_DA_SOLICITACAO = {
   assignees: { where: { deletedAt: null }, select: { assigneeId: true } },
   labels: { where: { deletedAt: null }, select: { labelId: true } },
 } satisfies Prisma.IssueInclude;
+
+/** O devolvido à Qualidade vem primeiro; depois, a mais nova. */
+export const ORDEM_DA_TRIAGEM = [
+  { issue: { devolvidoEm: { sort: "desc", nulls: "last" } } },
+  { createdAt: "desc" },
+] satisfies Prisma.IntakeIssueOrderByWithRelationInput[];
 
 export type ChamadoDaSolicitacao = Prisma.IssueGetPayload<{ include: typeof INCLUDE_DO_CHAMADO_DA_SOLICITACAO }>;
 
@@ -37,6 +44,7 @@ const serializeChamado = (issue: ChamadoDaSolicitacao) => ({
   entity: issue.entity ? { id: issue.entity.id, name: issue.entity.name } : null,
   assignee_ids: issue.assignees.map((a) => a.assigneeId),
   label_ids: issue.labels.map((l) => l.labelId),
+  is_devolvido: isDevolvido({ devolvidoEm: issue.devolvidoEm, grupoDaEtapa: issue.state?.group }),
   created_at: issue.createdAt?.toISOString(),
   updated_at: issue.updatedAt?.toISOString(),
 });

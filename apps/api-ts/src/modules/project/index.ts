@@ -5,7 +5,11 @@ import { paginate } from "@utils/pagination";
 import { publishRealtime } from "@utils/realtime";
 import { AUDIT_ACTIONS, AUDIT_ENTITIES, recordAudit } from "@utils/audit";
 import { buildNumerosDaSolicitacao } from "@utils/numero-do-chamado";
-import { INCLUDE_DO_CHAMADO_DA_SOLICITACAO, serializeSolicitacao } from "@modules/solicitacao/solicitacao.serialize";
+import {
+  INCLUDE_DO_CHAMADO_DA_SOLICITACAO,
+  ORDEM_DA_TRIAGEM,
+  serializeSolicitacao,
+} from "@modules/solicitacao/solicitacao.serialize";
 import {
   getProjectOrFail,
   getWorkspaceOrFail,
@@ -554,7 +558,7 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
         skip,
         take: perPage + 1,
         include: { issue: { include: INCLUDE_DO_CHAMADO_DA_SOLICITACAO } },
-        orderBy: { createdAt: "desc" },
+        orderBy: ORDEM_DA_TRIAGEM,
       }),
       prisma.intakeIssue.count({ where: iiWhere }),
     ]);
@@ -729,6 +733,8 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
       }
 
       const issueData: any = {};
+      // A Qualidade decidiu de novo: o chamado deixa de ser o devolvido da lista.
+      if (isDecisaoDaTriagem(b)) issueData.devolvidoEm = null;
       if (issuePatch.name !== undefined) issueData.name = issuePatch.name;
       if (issuePatch.state_id !== undefined) issueData.stateId = issuePatch.state_id;
       if (issuePatch.priority !== undefined) issueData.priority = issuePatch.priority;

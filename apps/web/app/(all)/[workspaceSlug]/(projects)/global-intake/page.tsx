@@ -35,6 +35,8 @@ import { buildLinhaDaSolicitacao } from "@/components/inbox/global/linha-da-soli
 import { GavetaDaSolicitacao } from "@/components/inbox/global/gaveta-da-solicitacao";
 import { buildSolicitacaoAberta, type SolicitacaoAberta } from "@/components/inbox/global/modo-da-gaveta";
 import { useRealtimeRefetch } from "@/hooks/use-realtime";
+import { isChamadoEmDestaque } from "@/helpers/destaque-do-chamado.helper";
+import { EtiquetaDevolvido } from "@/components/issues/devolvido/etiqueta-devolvido";
 
 const ABA_DA_TRIAGEM_DO_SISTEMA: Record<string, EInboxIssueCurrentTab> = {
   open: EInboxIssueCurrentTab.OPEN,
@@ -229,7 +231,11 @@ function GlobalIntakePage() {
                       onClick={() => setSolicitacaoAberta(buildSolicitacaoAberta(intake))}
                       className={cn(
                         "flex w-full items-center gap-3 border-b border-subtle px-6 py-3 text-left transition-colors hover:bg-surface-2",
-                        solicitacaoAberta?.issueId === intake.issue?.id && "bg-surface-2"
+                        solicitacaoAberta?.issueId === intake.issue?.id && "bg-surface-2",
+                        // Cliente parado ou devolvido à Qualidade: a linha se destaca.
+                        intake.issue &&
+                          isChamadoEmDestaque(intake.issue) &&
+                          "rounded-sm border-2 border-priority-urgent"
                       )}
                     >
                       <div className="min-w-0 flex-1">
@@ -242,6 +248,7 @@ function GlobalIntakePage() {
                           >
                             {readAbaDaSolicitacao(intake)?.rotulo ?? "?"}
                           </span>
+                          {intake.issue?.is_devolvido && <EtiquetaDevolvido />}
                           {linha.numero && (
                             <span className="font-mono shrink-0 text-11 font-semibold text-primary">
                               {linha.numero}

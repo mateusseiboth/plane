@@ -429,6 +429,8 @@ model Issue {
   sortOrder           Float                 @default(65535) @map("sort_order")
   completedAt         DateTime?             @map("completed_at")
   archivedAt          DateTime?             @map("archived_at")
+  /// Devolvido à Qualidade (solicitação reaberta ou "Não atendido"); vale enquanto está na triagem.
+  devolvidoEm         DateTime?             @map("devolvido_em")
   isDraft             Boolean               @default(false) @map("is_draft")
   sequenceId          Int                   @default(0) @map("sequence_id")
   startDate           DateTime?             @map("start_date")
