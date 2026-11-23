@@ -38,6 +38,23 @@ describe("normalizeFilters", () => {
     expect(normalizeFilters({ target_date: "2026-01-31" })).toEqual({ target_date: ["2026-01-31"] });
   });
 
+  // Com UM valor escolhido, a tela troca o operador de `in` para `exact`; datas
+  // vão como `range`. Sem reconhecer esses sufixos, filtrar por um único estado
+  // devolvia a lista inteira (23/11/2026).
+  it("aceita os operadores exact e range da tela", () => {
+    expect(normalizeFilters({ filters: JSON.stringify({ state_id__exact: "s1" }) })).toEqual({ state: ["s1"] });
+    expect(normalizeFilters({ filters: JSON.stringify({ priority__exact: "high" }) })).toEqual({ priority: ["high"] });
+    expect(normalizeFilters({ filters: JSON.stringify({ state_group__exact: "started" }) })).toEqual({
+      state_group: ["started"],
+    });
+    expect(
+      normalizeFilters({ filters: JSON.stringify({ and: [{ target_date__range: "2026-01-01,2026-01-31" }] }) })
+    ).toEqual({ target_date: ["2026-01-01", "2026-01-31"] });
+    expect(normalizeFilters({ filters: JSON.stringify({ start_date__exact: "2026-02-10" }) })).toEqual({
+      start_date: ["2026-02-10"],
+    });
+  });
+
   it("quebra CSV, achata arrays e descarta vazios", () => {
     expect(normalizeFilters({ priority: "urgent, high ,,low" })).toEqual({ priority: ["urgent", "high", "low"] });
     expect(normalizeFilters({ labels: ["a,b", "c"] })).toEqual({ labels: ["a", "b", "c"] });
@@ -87,7 +104,7 @@ describe("normalizeFilters", () => {
       filters: JSON.stringify({ priority__in: "high" }),
       priority: "urgent",
     });
-    expect(out.priority.sort()).toEqual(["high", "urgent"]);
+    expect(out.priority.toSorted()).toEqual(["high", "urgent"]);
   });
 });
 
@@ -195,15 +212,33 @@ describe("applyIssueFilters", () => {
     expect(wsWhere.stateId.in).toContain(otherDone.id);
   });
 
-  it("une ids explícitos de estado com os resolvidos pelo grupo", async () => {
+  // O "carregar mais" de uma coluna do quadro por etapa manda `state_name`.
+  it("state_name filtra pelos estados de mesmo nome do escopo", async () => {
+    expect(normalizeFilters({ state_name: "Todo" })).toEqual({ state_name: ["Todo"] });
+    const todoA = await prisma.state.findFirstOrThrow({ where: { projectId, name: "Todo" } });
+    const todoB = await prisma.state.findFirstOrThrow({ where: { projectId: otherProjectId, name: "Todo" } });
+    const where = await applyIssueFilters({}, normalizeFilters({ state_name: "Todo" }), scopeWorkspace());
+    expect(where.stateId.in.toSorted()).toEqual([todoA.id, todoB.id].toSorted());
+  });
+
+  // A tela combina as condições com "e": estado E grupo de estado. Somar os
+  // dois devolvia o grupo inteiro quando a pessoa escolhia uma etapa dele.
+  it("estado e grupo de estado juntos exigem os dois", async () => {
     const backlog = await prisma.state.findFirstOrThrow({ where: { projectId, group: "backlog" } });
     const started = await prisma.state.findFirstOrThrow({ where: { projectId, group: "started" } });
-    const where = await applyIssueFilters(
+    const fora = await applyIssueFilters(
       {},
       normalizeFilters({ state: backlog.id, state_group: "started" }),
       scopeProject()
     );
-    expect(where.stateId.in.sort()).toEqual([backlog.id, started.id].sort());
+    expect(fora.stateId).toEqual({ in: [] });
+
+    const dentro = await applyIssueFilters(
+      {},
+      normalizeFilters({ state: started.id, state_group: "started" }),
+      scopeProject()
+    );
+    expect(dentro.stateId).toEqual({ in: [started.id] });
   });
 
   it("grupo sem estado correspondente devolve conjunto vazio (e não a lista toda)", async () => {

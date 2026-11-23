@@ -22,8 +22,10 @@ function toArray(v: unknown): string[] {
 }
 
 // Map a raw filter key (possibly Django-style with __in/__id suffix) to a canonical key.
+// A tela também manda `__exact` (um único valor escolhido) e `__range` (datas):
+// sem eles a condição era descartada e o filtro de UM estado devolvia tudo.
 function canonicalKey(raw: string): string | null {
-  const k = raw.replace(/__(in|id)$/i, "");
+  const k = raw.replace(/__(in|id|exact|range)$/i, "");
   switch (k) {
     case "priority":
       return "priority";
@@ -33,6 +35,9 @@ function canonicalKey(raw: string): string | null {
     case "state_group":
     case "state__group":
       return "state_group";
+    case "state_name":
+    case "state__name":
+      return "state_name";
     case "assignees":
     case "assignee":
     case "assignee_id":
@@ -115,15 +120,60 @@ export function normalizeFilters(query: Record<string, unknown>): FilterMap {
   return out;
 }
 
+type EscopoDoFiltro = { projectId?: string; workspaceId?: string };
+
+/**
+ * Os ids escolhidos e, no espaço de trabalho, todos os estados de mesmo nome:
+ * a tela lista cada nome uma vez só, mas cada sistema tem o seu id.
+ */
+async function findIdsDosEstados(ids: string[], scope: EscopoDoFiltro): Promise<string[]> {
+  if (!scope.workspaceId) return ids;
+  const nomes = await prisma.state.findMany({
+    where: { id: { in: ids }, deletedAt: null },
+    select: { name: true },
+    distinct: ["name"],
+  });
+  if (!nomes.length) return ids;
+  const deMesmoNome = await prisma.state.findMany({
+    where: { name: { in: nomes.map((s) => s.name) }, workspaceId: scope.workspaceId, deletedAt: null },
+    select: { id: true },
+  });
+  return [...new Set([...ids, ...deMesmoNome.map((s) => s.id)])];
+}
+
+/** Os ids dos estados com os nomes escolhidos (a coluna do quadro por etapa), dentro do escopo. */
+async function findIdsDasEtapas(nomes: string[], scope: EscopoDoFiltro): Promise<string[]> {
+  const estados = await prisma.state.findMany({
+    where: {
+      name: { in: nomes },
+      deletedAt: null,
+      ...(scope.projectId ? { projectId: scope.projectId } : {}),
+      ...(scope.workspaceId ? { workspaceId: scope.workspaceId } : {}),
+    },
+    select: { id: true },
+  });
+  return estados.map((s) => s.id);
+}
+
+/** Os ids dos estados dos grupos escolhidos, dentro do escopo. */
+async function findIdsDosGrupos(grupos: string[], scope: EscopoDoFiltro): Promise<string[]> {
+  const estados = await prisma.state.findMany({
+    where: {
+      group: { in: grupos },
+      deletedAt: null,
+      ...(scope.projectId ? { projectId: scope.projectId } : {}),
+      ...(scope.workspaceId ? { workspaceId: scope.workspaceId } : {}),
+    },
+    select: { id: true },
+  });
+  return estados.map((s) => s.id);
+}
+
 /**
  * Apply a normalized FilterMap onto a Prisma `where`. Mutates and returns `where`.
  * `scope` bounds the state-group lookup to a project or workspace.
  */
-export async function applyIssueFilters(
-  where: any,
-  filters: FilterMap,
-  scope: { projectId?: string; workspaceId?: string }
-): Promise<any> {
+export async function applyIssueFilters(where: any, filters: FilterMap, scope: EscopoDoFiltro): Promise<any> {
   if (filters.priority?.length) where.priority = { in: filters.priority };
   if (filters.created_by?.length) where.createdById = { in: filters.created_by };
   // entity (cliente/órgão) — ids are workspace-scoped, so the same set works at
@@ -162,42 +212,17 @@ export async function applyIssueFilters(
     where.labels = { some: { labelId: { in: [...labelIdSet] }, deletedAt: null } };
   }
 
-  // state ids — combine explicit state ids and state-group resolution
-  const stateIdSet = new Set<string>(filters.state ?? []);
-  // Workspace-level views deduplicate states by name, so a single selected state id
-  // must match every same-named state across the workspace's projects.
-  if (scope.workspaceId && filters.state?.length) {
-    const names = await prisma.state.findMany({
-      where: { id: { in: filters.state }, deletedAt: null },
-      select: { name: true },
-      distinct: ["name"],
-    });
-    if (names.length) {
-      const sameName = await prisma.state.findMany({
-        where: { name: { in: names.map((s) => s.name) }, workspaceId: scope.workspaceId, deletedAt: null },
-        select: { id: true },
-      });
-      for (const s of sameName) stateIdSet.add(s.id);
-    }
-  }
-  if (filters.state_group?.length) {
-    const states = await prisma.state.findMany({
-      where: {
-        group: { in: filters.state_group },
-        deletedAt: null,
-        ...(scope.projectId ? { projectId: scope.projectId } : {}),
-        ...(scope.workspaceId ? { workspaceId: scope.workspaceId } : {}),
-      },
-      select: { id: true },
-    });
-    for (const s of states) stateIdSet.add(s.id);
-  }
-  // Um filtro de estado que não resolve para nenhum id precisa devolver lista
-  // VAZIA. Antes o `where.stateId` simplesmente não era aplicado e a listagem
-  // vinha inteira — filtrar por um grupo que o projeto não possui parecia
-  // "filtro ignorado" em vez de "nenhum resultado".
-  if (stateIdSet.size) where.stateId = { in: [...stateIdSet] };
-  else if (filters.state?.length || filters.state_group?.length) where.stateId = { in: [] };
+  // Estado e grupo de estado: cada um vira um conjunto de ids, e a tela combina
+  // as condições com "e", então vale a INTERSEÇÃO. Conjunto vazio é resultado
+  // legítimo: um filtro de estado que não resolve para nenhum id devolve lista
+  // VAZIA, nunca a lista inteira.
+  const conjuntosDeEstado = [
+    filters.state?.length ? await findIdsDosEstados(filters.state, scope) : null,
+    filters.state_group?.length ? await findIdsDosGrupos(filters.state_group, scope) : null,
+    filters.state_name?.length ? await findIdsDasEtapas(filters.state_name, scope) : null,
+  ].filter((ids): ids is string[] => ids !== null);
+  if (conjuntosDeEstado.length)
+    where.stateId = { in: conjuntosDeEstado.reduce((acc, ids) => acc.filter((id) => ids.includes(id))) };
 
   // Datas. O front manda os limites de um intervalo como ENTRADAS SEPARADAS —
   // `toArray` quebra a query em vírgulas —, cada uma no formato Django

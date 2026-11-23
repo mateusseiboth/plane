@@ -82,7 +82,7 @@ export const BaseListRoot = observer(function BaseListRoot(props: IBaseListRoot)
   // Mesma regra do quadro: agrupado por etapa, grupo vazio continua visível —
   // é o que mostra que a etapa existe e para onde o chamado pode ir.
   const showEmptyGroup =
-    ["state", "state_detail.group"].includes(String(displayFilters?.group_by)) ||
+    ["state", "state_detail.group", "state_detail.name"].includes(String(displayFilters?.group_by)) ||
     (displayFilters?.show_empty_groups ?? false);
 
   const { workspaceSlug, projectId } = useParams();

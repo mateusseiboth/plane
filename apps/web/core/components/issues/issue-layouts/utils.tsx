@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { extractInstruction } from "@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item";
 import { clone, isNil, pull, uniq, concat } from "lodash-es";
 import scrollIntoView from "smooth-scroll-into-view-if-needed";
@@ -12,7 +12,14 @@ import scrollIntoView from "smooth-scroll-into-view-if-needed";
 import { EIconSize, ISSUE_PRIORITIES, STATE_GROUPS } from "@plane/constants";
 import { Logo } from "@plane/propel/emoji-icon-picker";
 import type { ISvgIcons } from "@plane/propel/icons";
-import { CycleGroupIcon, CycleIcon, ModuleIcon, PriorityIcon, StateGroupIcon } from "@plane/propel/icons";
+import {
+  CycleGroupIcon,
+  CycleIcon,
+  IntakeStateGroupIcon,
+  ModuleIcon,
+  PriorityIcon,
+  StateGroupIcon,
+} from "@plane/propel/icons";
 import type {
   GroupByColumnTypes,
   IGroupByColumn,
@@ -21,6 +28,7 @@ import type {
   IPragmaticDropPayload,
   TIssue,
   TIssueGroupByOptions,
+  TStateGroups,
   IIssueFilterOptions,
   IIssueFilters,
   TGroupedIssues,
@@ -34,6 +42,11 @@ import { renderFormattedDate, getFileURL } from "@plane/utils";
 // helpers
 // store
 import { store } from "@/lib/store-context";
+import {
+  buildEtapasDoQuadro,
+  findEstadoDaEtapa,
+  readChavesDosGruposDoQuadro,
+} from "@/components/issues/issue-layouts/etapas-do-quadro";
 // plane web store
 import {
   getScopeMemberIds,
@@ -117,6 +130,7 @@ export const getGroupByColumns = ({
     module: getModuleColumns,
     state: getStateColumns,
     "state_detail.group": getStateGroupColumns,
+    "state_detail.name": getStateNameColumns,
     priority: getPriorityColumns,
     labels: getLabelsColumns,
     assignees: getAssigneeColumns,
@@ -225,15 +239,45 @@ const getStateColumns = ({ projectId }: TGetColumns): IGroupByColumn[] | undefin
   }));
 };
 
+/** A Triagem não é um grupo de STATE_GROUPS, mas tem chamado: precisa de coluna. */
+const COLUNA_DA_TRIAGEM = { key: "triage", label: "Triagem" } as const;
+
+const ICONE_DO_GRUPO: Record<string, (grupo: string) => ReactNode> = {
+  triage: () => <IntakeStateGroupIcon stateGroup="triage" size={EIconSize.LG} />,
+};
+
+const renderIconeDoGrupo = (grupo: string) =>
+  ICONE_DO_GRUPO[grupo]?.(grupo) ?? <StateGroupIcon stateGroup={grupo as TStateGroups} size={EIconSize.LG} />;
+
 const getStateGroupColumns = (): IGroupByColumn[] => {
-  const stateGroups = STATE_GROUPS;
-  // map state groups to group by columns
-  return Object.values(stateGroups).map((stateGroup) => ({
-    id: stateGroup.key,
-    name: stateGroup.label,
+  const grupos: Record<string, { key: string; label: string }> = {
+    ...STATE_GROUPS,
+    [COLUNA_DA_TRIAGEM.key]: COLUNA_DA_TRIAGEM,
+  };
+  return readChavesDosGruposDoQuadro(Object.keys(STATE_GROUPS)).map((chave) => ({
+    id: chave,
+    name: grupos[chave].label,
+    icon: <div className="size-4 rounded-full">{renderIconeDoGrupo(chave)}</div>,
+    payload: {},
+  }));
+};
+
+/**
+ * Etapa: uma coluna por NOME de estado, igual em todos os sistemas (o quadro de
+ * "Todos os chamados"). A coluna não leva `state_id` no payload: cada sistema
+ * tem o seu, e o arrastar resolve pelo sistema do chamado (handleGroupDragDrop).
+ */
+const getStateNameColumns = (): IGroupByColumn[] | undefined => {
+  const estados = store.state.workspaceStates;
+  if (!estados) return;
+  return buildEtapasDoQuadro(estados).map(({ nome, estado }) => ({
+    id: nome,
+    name: nome,
     icon: (
       <div className="size-4 rounded-full">
-        <StateGroupIcon stateGroup={stateGroup.key} size={EIconSize.LG} />
+        {ICONE_DO_GRUPO[estado.group]?.(estado.group) ?? (
+          <StateGroupIcon stateGroup={estado.group} color={estado.color} size={EIconSize.LG} />
+        )}
       </div>
     ),
     payload: {},
@@ -505,6 +549,18 @@ const getGroupId = (groupId: string) => {
   return [groupId];
 };
 
+/**
+ * Colunas cujo id não é o valor gravado no chamado. Na etapa, a coluna é o nome:
+ * grava-se o estado de mesmo nome no sistema do chamado. Sistema sem a etapa
+ * não recebe o cartão.
+ */
+const TRADUCAO_DA_COLUNA: Partial<
+  Record<NonNullable<TIssueGroupByOptions>, (colunaDeDestino: string, issue: TIssue) => string | undefined>
+> = {
+  "state_detail.name": (nome, issue) =>
+    issue.project_id ? findEstadoDaEtapa(store.state.workspaceStates ?? [], issue.project_id, nome) : undefined,
+};
+
 export const handleGroupDragDrop = async (
   source: GroupDropLocation,
   destination: GroupDropLocation,
@@ -546,11 +602,15 @@ export const handleGroupDragDrop = async (
   if (source.groupId && destination.groupId && source.groupId !== destination.groupId && groupBy) {
     const groupKey = ISSUE_FILTER_DEFAULT_DATA[groupBy];
     let groupValue: any = clone(sourceIssue[groupKey]);
+    const traduzir = TRADUCAO_DA_COLUNA[groupBy];
 
     // If groupValues is an array, remove source groupId and add destination groupId
     if (Array.isArray(groupValue)) {
       pull(groupValue, source.groupId);
       if (destination.groupId !== "None") groupValue = uniq(concat(groupValue, [destination.groupId]));
+    } else if (traduzir) {
+      groupValue = traduzir(destination.groupId, sourceIssue);
+      if (!groupValue) return;
     } // else just update the groupValue based on destination groupId
     else {
       groupValue = destination.groupId === "None" ? null : destination.groupId;
