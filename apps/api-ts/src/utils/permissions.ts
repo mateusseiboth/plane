@@ -90,6 +90,9 @@ export const ACTION_CATALOG = {
   ATTACHMENT_DELETE_ALL: {key: "attachment.delete.all", label: "Remover qualquer anexo", group: G.ANEXOS, scope: "project", roles: GESTOR},
   INTAKE_CREATE: {key: "intake.create", label: "Abrir pedido de chamado", group: G.SOLICITACOES, scope: "project", roles: OPERAM},
   INTAKE_REVIEW: {key: "intake.review", label: "Triar pedidos (aceitar ou recusar)", group: G.SOLICITACOES, scope: "project", roles: ["qualidade", "member", "gestor_projeto"]},
+  // A faixa de urgentes leva à solicitação com aceitar e recusar. Vem para todas
+  // as funções por pedido do dono (23/11/2026); a tela de Funções ajusta.
+  INTAKE_REVIEW_URGENT: {key: "intake.review_urgent", label: "Aceitar ou recusar pedido urgente", description: "Vale para o pedido marcado como urgente, mesmo sem triar os demais.", group: G.SOLICITACOES, scope: "project", roles: TODOS},
   CYCLE_MANAGE: {key: "cycle.manage", label: "Gerenciar ciclos", group: G.ORGANIZACAO, scope: "project", roles: ["ti", "member", "gestor_projeto"]},
   MODULE_MANAGE: {key: "module.manage", label: "Gerenciar módulos", group: G.ORGANIZACAO, scope: "project", roles: ["ti", "member", "gestor_projeto"]},
   LABEL_MANAGE: {key: "label.manage", label: "Gerenciar etiquetas", group: G.ORGANIZACAO, scope: "project", roles: MEMBRO_E_GESTOR},

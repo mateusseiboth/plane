@@ -97,12 +97,12 @@ export const InboxIssueActionsHeader = observer(function InboxIssueActionsHeader
   // Triar (aceitar, recusar, adiar, duplicar) é a ação `intake.review` da
   // matriz, a mesma que o servidor confere: nada de nível fixo de papel aqui.
   const { can } = useMyWorkspaceActions(workspaceSlug);
-  const podeTriar = isTriagemPermitida({ can, status: inboxIssue?.status });
+  const podeTriar = isTriagemPermitida({ can, status: inboxIssue?.status, priority: issue?.priority });
   const isCreator = issue?.created_by === currentUser?.id;
   // Excluir: quem exclui qualquer chamado, ou quem abriu este.
   const canDelete = can("issue.delete.all") || isCreator;
   // O menu de mais ações reúne triagem e exclusão.
-  const isAllowed = can(ACAO_DE_TRIAGEM) || canDelete;
+  const isAllowed = podeTriar || can(ACAO_DE_TRIAGEM) || canDelete;
   const canMarkAsDuplicate = podeTriar;
   const canMarkAsAccepted = podeTriar;
   const canMarkAsDeclined = podeTriar;

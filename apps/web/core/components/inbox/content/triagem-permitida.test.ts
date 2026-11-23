@@ -26,6 +26,15 @@ describe("isTriagemPermitida", () => {
     }
   });
 
+  // 23/11/2026: a faixa de urgentes leva qualquer função à solicitação urgente.
+  it("com intake.review_urgent, decide só a solicitação urgente", () => {
+    const quemDecideUrgente = can(["intake.review_urgent"]);
+    expect(isTriagemPermitida({ can: quemDecideUrgente, status: -2, priority: "urgent" })).toBe(true);
+    expect(isTriagemPermitida({ can: quemDecideUrgente, status: -2, priority: "high" })).toBe(false);
+    expect(isTriagemPermitida({ can: quemDecideUrgente, status: -2 })).toBe(false);
+    expect(isTriagemPermitida({ can: quemDecideUrgente, status: 1, priority: "urgent" })).toBe(false);
+  });
+
   it("nega enquanto o status não chegou", () => {
     expect(isTriagemPermitida({ can: can(["intake.review"]), status: undefined })).toBe(false);
   });

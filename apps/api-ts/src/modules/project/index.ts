@@ -14,6 +14,7 @@ import {
 import {
   EProjectAction,
   requireProjectAction,
+  requireProjectAnyAction,
   requireWorkspaceAction,
   resolveMemberRole,
   roleCan,
@@ -37,6 +38,7 @@ import { registrarVersaoDaDescricao } from "@utils/versoes-da-descricao";
 import { buildMudancaDeEtapa, diffChange, recordActivities, type ActivityChange } from "@utils/activity";
 import { syncParticipacaoEmTodoSistema } from "@modules/project/participacao-em-todo-sistema.service";
 import { isDecisaoDaTriagem, isRecusa, readMotivoDaRecusa } from "@modules/solicitacao/recusa-da-solicitacao.rules";
+import { readAcoesQueDecidemATriagem } from "@modules/solicitacao/decisao-da-triagem.rules";
 import { saveRecusaDaSolicitacao } from "@modules/solicitacao/recusa-da-solicitacao.service";
 import { createFieldError } from "@utils/field-error";
 
@@ -762,15 +764,18 @@ export const projectModule = new Elysia({ prefix: "/workspaces/:slug/projects" }
       const b = body as any;
       const issuePatch = b.issue ?? {};
 
-      // Decidir o destino do pedido é de quem tria; recusar exige o motivo, que
-      // vai para quem abriu (ver modules/solicitacao/recusa-da-solicitacao).
-      if (isDecisaoDaTriagem(b)) await requireProjectAction(ws.id, project_id, user.id, EProjectAction.INTAKE_REVIEW);
-      const motivoDaRecusa = isRecusa(b) ? readMotivoDaRecusa(b) : null;
-
       const antes = await prisma.issue.findFirst({
         where: { id: inbox_id, deletedAt: null },
         include: { state: { select: { group: true, name: true } } },
       });
+
+      // Decidir o destino do pedido é de quem tria, ou, no urgente, de quem tem
+      // `intake.review_urgent` (vale a prioridade gravada, não a do corpo).
+      // Recusar exige o motivo, que vai para quem abriu (ver
+      // modules/solicitacao/recusa-da-solicitacao).
+      if (isDecisaoDaTriagem(b))
+        await requireProjectAnyAction(ws.id, project_id, user.id, readAcoesQueDecidemATriagem(antes?.priority));
+      const motivoDaRecusa = isRecusa(b) ? readMotivoDaRecusa(b) : null;
 
       // A triagem também reescreve o corpo — o Qualidade limpa o relato do
       // cliente. O que era antes fica gravado. Ver @utils/versoes-da-descricao.
