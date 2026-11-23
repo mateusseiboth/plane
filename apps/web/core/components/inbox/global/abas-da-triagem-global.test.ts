@@ -1,5 +1,6 @@
 /**
- * Abas das Solicitações globais. "Concluído" é a solicitação atendida; a aceita
+ * Abas das Solicitações globais. A tela abre em "Pendente" para toda função.
+ * "Concluído" é a solicitação atendida; a aceita
  * de chamado concluído fica em "Pendente", com a etiqueta Concluído, até o
  * atendimento confirmar (23/11/2026). "Todos" lista tudo junto.
  */
@@ -13,12 +14,10 @@ import {
 } from "@/components/inbox/global/abas-da-triagem-global";
 
 describe("abas da triagem global", () => {
-  it("quem só abre pedidos (Atendimento) entra em Concluído", () => {
-    expect(readAbaPadraoDaTriagemGlobal(() => false)).toBe("concluido");
-  });
-
-  it("quem tria (Qualidade) entra direto nos Pendentes", () => {
-    expect(readAbaPadraoDaTriagemGlobal((acao) => acao === "intake.review")).toBe("-2");
+  // Pedido do dono (23/11/2026): toda função entra em Pendente. Antes o
+  // Atendimento entrava em Concluído.
+  it("toda função entra em Pendente", () => {
+    expect(readAbaPadraoDaTriagemGlobal()).toBe("-2");
   });
 
   it("começa por Todos e No atendimento (portal e ouvidoria), depois as da triagem e Concluído", () => {
@@ -34,10 +33,8 @@ describe("abas da triagem global", () => {
     ]);
   });
 
-  it("as duas abas padrão existem na lista", () => {
-    const chaves = ABAS_DA_TRIAGEM_GLOBAL.map((aba) => aba.chave);
-    expect(chaves).toContain(readAbaPadraoDaTriagemGlobal(() => true));
-    expect(chaves).toContain(readAbaPadraoDaTriagemGlobal(() => false));
+  it("a aba padrão existe na lista", () => {
+    expect(ABAS_DA_TRIAGEM_GLOBAL.map((aba) => aba.chave)).toContain(readAbaPadraoDaTriagemGlobal());
   });
 });
 
