@@ -18,6 +18,26 @@ const PRINT_MODE_CLASS: Record<TPrintMode, string> = {
   area: "print-mode-area",
 };
 
+/** Teto da espera pelas imagens: imagem que não carrega não pode travar a impressão. */
+const IMAGE_WAIT_MS = 8000;
+
+const waitForImage = (image: HTMLImageElement) =>
+  image.complete
+    ? Promise.resolve()
+    : new Promise<void>((resolve) => {
+        image.addEventListener("load", () => resolve(), { once: true });
+        image.addEventListener("error", () => resolve(), { once: true });
+      });
+
+/** O diálogo congela o que já está pintado: imagem ainda baixando sairia em branco no PDF. */
+const waitForPrintImages = () => {
+  const images = Array.from(
+    document.querySelectorAll<HTMLImageElement>(".print-document-root img, [data-print-area] img")
+  );
+  const timeout = new Promise<void>((resolve) => window.setTimeout(resolve, IMAGE_WAIT_MS));
+  return Promise.race([Promise.all(images.map(waitForImage)), timeout]);
+};
+
 const clearPrintClasses = () => {
   Object.values(PRINT_MODE_CLASS).forEach((className) => document.documentElement.classList.remove(className));
 };
@@ -50,7 +70,8 @@ export const usePrint = () => {
     window.addEventListener("afterprint", restore, { once: true });
 
     // Give React/portal one frame to paint before the dialog freezes the DOM.
-    window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(async () => {
+      await waitForPrintImages();
       window.print();
       // Safari never fires `afterprint`, so restore defensively as well.
       window.setTimeout(restore, 1000);

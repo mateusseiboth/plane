@@ -4,9 +4,15 @@
  * See the LICENSE file for details.
  */
 
+import { useParams } from "next/navigation";
 import type { TTechnicalVisit } from "@/components/technical-visits/types";
 import { VISIT_MOTIVOS } from "@/components/technical-visits/visit-display";
-import { buildTechnicianNames, buildTrainingSheets } from "@/components/technical-visits/visit-rules";
+import {
+  buildTechnicianNames,
+  buildTrainingSheets,
+  findFotosDaVisita,
+} from "@/components/technical-visits/visit-rules";
+import { technicalVisitService } from "@/services/technical-visit.service";
 // local imports
 import { PrintDocument } from "../print-document";
 import { PrintHtml } from "../print-html";
@@ -108,6 +114,30 @@ function SignatureLines({ labels }: { labels: string[] }) {
   );
 }
 
+/** Anexos de imagem da visita, no corpo do relatório. */
+function FotosDaVisita({ visit }: { visit: TTechnicalVisit }) {
+  const { workspaceSlug } = useParams();
+  const fotos = findFotosDaVisita(visit.attachments);
+  if (!fotos.length) return null;
+
+  return (
+    <PrintSection title="Fotos">
+      <div className="grid grid-cols-2 gap-3">
+        {fotos.map((foto) => (
+          <figure key={foto.id} className="print-avoid-break m-0">
+            <img
+              src={technicalVisitService.getAttachmentSrc(workspaceSlug?.toString() ?? "", visit.id, foto.id)}
+              alt={foto.name}
+              className="max-h-[9cm] w-full object-contain"
+            />
+            <figcaption className="text-neutral-600 mt-1 text-[9px]">{foto.name}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </PrintSection>
+  );
+}
+
 /** Relatório de viagem da visita, com campo de assinatura (o que volta assinado e conclui a visita). */
 export const TechnicalVisitPrintDocument = function TechnicalVisitPrintDocument(props: DetailProps) {
   const { visit, skip } = props;
@@ -145,6 +175,8 @@ export const TechnicalVisitPrintDocument = function TechnicalVisitPrintDocument(
       <PrintSection title="Conclusão (situação da entidade depois da visita)">
         <PrintHtml html={visit.conclusion} fallback="Sem conclusão." />
       </PrintSection>
+
+      <FotosDaVisita visit={visit} />
 
       <PrintSection title="Chamados vinculados">
         {visit.issues?.length ? (

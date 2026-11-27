@@ -19,6 +19,11 @@ export class TechnicalVisitService extends APIService {
     return `/api/workspaces/${slug}/technical-visits/${sufixo}`;
   }
 
+  /** Endereço do anexo para um `<img>`: a sessão vai pelo cookie, como nas imagens do editor. */
+  getAttachmentSrc(slug: string, visitId: string, attachmentId: string) {
+    return `${API_BASE_URL}${this.url(slug, `${visitId}/attachments/${attachmentId}/`)}`;
+  }
+
   async list(slug: string, params: Record<string, string>): Promise<TPaginatedVisits> {
     return this.get(this.url(slug), { params })
       .then((r) => r?.data)

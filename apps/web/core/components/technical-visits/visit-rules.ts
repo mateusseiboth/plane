@@ -4,7 +4,7 @@
  * `getVisitEditMode` só decide o que MOSTRAR habilitado. Quem decide de verdade é
  * a API (`visit-access.ts`), pela matriz de ações e pelo técnico da visita.
  */
-import type { TTechnicalVisit, TVisitApiError, TVisitListFilters } from "./types";
+import type { TTechnicalVisit, TVisitApiError, TVisitAttachment, TVisitListFilters } from "./types";
 
 export const VISIT_STATUS = {
   AGENDADA: 0,
@@ -81,3 +81,12 @@ export function getVisitEditMode(
 
 export const buildTechnicianNames = (visita: Pick<TTechnicalVisit, "technician" | "technician2">): string =>
   [visita.technician?.display_name, visita.technician2?.display_name].filter(Boolean).join(" e ");
+
+const EXTENSAO_DE_IMAGEM = /\.(jpe?g|png|gif|webp|bmp)$/i;
+
+const isImagem = (anexo: TVisitAttachment) =>
+  anexo.mime_type ? anexo.mime_type.startsWith("image/") : EXTENSAO_DE_IMAGEM.test(anexo.name);
+
+/** Anexos que vão para o relatório impresso como foto. */
+export const findFotosDaVisita = (anexos: TVisitAttachment[] | undefined): TVisitAttachment[] =>
+  (anexos ?? []).filter(isImagem);
