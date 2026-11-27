@@ -8,6 +8,7 @@ import {
   buildTechnicianNames,
   buildTrainingSheets,
   buildVisitListParams,
+  findFotosDaVisita,
   getVisitEditMode,
   mapVisitErrors,
 } from "./visit-rules";
@@ -112,5 +113,30 @@ describe("buildTechnicianNames", () => {
     );
     expect(buildTechnicianNames({ technician: { display_name: "Ana" }, technician2: null })).toBe("Ana");
     expect(buildTechnicianNames({ technician: null, technician2: null })).toBe("");
+  });
+});
+
+const anexo = (id: string, mime_type: string | null, name = `${id}.bin`) => ({
+  id,
+  name,
+  size: 10,
+  mime_type,
+  uploaded_by: null,
+  created_at: null,
+});
+
+describe("findFotosDaVisita", () => {
+  it("devolve só os anexos que são imagem, na ordem em que foram anexados", () => {
+    const fotos = findFotosDaVisita([anexo("a", "image/jpeg"), anexo("b", "application/pdf"), anexo("c", "image/png")]);
+    expect(fotos.map((f) => f.id)).toEqual(["a", "c"]);
+  });
+
+  it("reconhece a imagem pela extensão quando o tipo não veio", () => {
+    const fotos = findFotosDaVisita([anexo("a", null, "Foto.JPG"), anexo("b", null, "relatorio.pdf")]);
+    expect(fotos.map((f) => f.id)).toEqual(["a"]);
+  });
+
+  it("aceita a visita sem anexos", () => {
+    expect(findFotosDaVisita(undefined)).toEqual([]);
   });
 });

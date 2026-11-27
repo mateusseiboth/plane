@@ -152,8 +152,12 @@
   }
 
   .print-rich-text img {
+    display: block;
     max-width: 100%;
     height: auto;
+    margin: 0.35rem 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .print-rich-text table {
