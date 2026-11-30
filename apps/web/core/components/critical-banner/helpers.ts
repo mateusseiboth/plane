@@ -5,7 +5,7 @@
  */
 
 import { generateIssueDetailLink } from "@plane/utils";
-import { readAbaDaTriagemDoSistema } from "@/components/inbox/global/abas-da-triagem-global";
+import { buildLinkDaSolicitacao } from "@/components/inbox/global/link-da-solicitacao";
 import { isPrioridadeUrgente } from "@/helpers/prioridade.helper";
 import type { RealtimeEvent } from "@/hooks/use-realtime";
 
@@ -40,11 +40,7 @@ type UrgenteComDestino = { id: string; project: { id: string } | null; solicitac
 /** Aceita (1) ou atendida (3): o pedido já virou trabalho e o clique vai ao chamado. */
 const STATUS_JA_ACEITOS: ReadonlySet<number> = new Set([1, 3]);
 
-const isSolicitacaoAguardando = (status: number | null): status is number =>
-  status !== null && !STATUS_JA_ACEITOS.has(status);
-
-const buildLinkDaSolicitacao = (urgente: UrgenteComDestino, workspaceSlug: string, status: number) =>
-  `/${workspaceSlug}/global-intake/?projectId=${urgente.project?.id}&inboxIssueId=${urgente.id}&currentTab=${readAbaDaTriagemDoSistema(status)}`;
+const isSolicitacaoAguardando = (status: number | null): boolean => status !== null && !STATUS_JA_ACEITOS.has(status);
 
 /**
  * Para onde o clique da faixa leva: à solicitação (aceitar ou recusar) enquanto
@@ -52,5 +48,5 @@ const buildLinkDaSolicitacao = (urgente: UrgenteComDestino, workspaceSlug: strin
  */
 export const buildDestinoNaFaixa = (urgente: UrgenteComDestino, workspaceSlug: string): string =>
   isSolicitacaoAguardando(urgente.solicitacao_status)
-    ? buildLinkDaSolicitacao(urgente, workspaceSlug, urgente.solicitacao_status)
+    ? buildLinkDaSolicitacao(workspaceSlug, { projectId: urgente.project?.id ?? "", issueId: urgente.id })
     : generateIssueDetailLink({ workspaceSlug, projectId: urgente.project?.id, issueId: urgente.id });

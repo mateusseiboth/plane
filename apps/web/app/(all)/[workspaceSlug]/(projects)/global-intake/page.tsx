@@ -30,18 +30,18 @@ import {
   readMensagemDaListaVazia,
 } from "@/components/inbox/global/abas-da-triagem-global";
 import { readRotuloDaTriagem } from "@/components/inbox/global/rotulo-da-triagem";
-import { EInboxIssueCurrentTab } from "@plane/types";
 import { buildLinhaDaSolicitacao } from "@/components/inbox/global/linha-da-solicitacao";
 import { GavetaDaSolicitacao } from "@/components/inbox/global/gaveta-da-solicitacao";
+import {
+  buildLinkDaSolicitacao,
+  buildLinkDaTriagemGlobal,
+  readSolicitacaoDoLink,
+} from "@/components/inbox/global/link-da-solicitacao";
 import { buildSolicitacaoAberta, type SolicitacaoAberta } from "@/components/inbox/global/modo-da-gaveta";
+import { useAppRouter } from "@/hooks/use-app-router";
 import { useRealtimeRefetch } from "@/hooks/use-realtime";
 import { isChamadoEmDestaque } from "@/helpers/destaque-do-chamado.helper";
 import { EtiquetaDevolvido } from "@/components/issues/devolvido/etiqueta-devolvido";
-
-const ABA_DA_TRIAGEM_DO_SISTEMA: Record<string, EInboxIssueCurrentTab> = {
-  open: EInboxIssueCurrentTab.OPEN,
-  closed: EInboxIssueCurrentTab.CLOSED,
-};
 
 class GlobalIntakeService extends APIService {
   constructor() {
@@ -61,9 +61,12 @@ const globalIntakeService = new GlobalIntakeService();
 function GlobalIntakePage() {
   const { workspaceSlug } = useParams();
   const searchParams = useSearchParams();
-  const selectedProjectId = searchParams.get("projectId");
-  const inboxIssueId = searchParams.get("inboxIssueId") ?? undefined;
-  const navigationTab = ABA_DA_TRIAGEM_DO_SISTEMA[searchParams.get("currentTab") ?? ""];
+  const router = useAppRouter();
+  const slug = workspaceSlug?.toString() ?? "";
+  // A solicitação do link abre numa gaveta por cima da lista, sem trocar de tela.
+  const solicitacaoAberta = readSolicitacaoDoLink(searchParams);
+  // Com a solicitação no link, o sistema dele é o da gaveta, não o da lista.
+  const selectedProjectId = solicitacaoAberta ? null : searchParams.get("projectId");
 
   const { joinedProjectIds, getProjectById } = useProject();
   const { currentWorkspace } = useWorkspace();
@@ -90,8 +93,6 @@ function GlobalIntakePage() {
   const statusFilter = abaEscolhida ?? readAbaPadraoDaTriagemGlobal();
   const [allIntakes, setAllIntakes] = useState<any[]>([]);
   const [loadingAll, setLoadingAll] = useState(false);
-  // A solicitação abre numa gaveta por cima da lista, sem trocar de tela.
-  const [solicitacaoAberta, setSolicitacaoAberta] = useState<SolicitacaoAberta | null>(null);
   const [versaoDaLista, setVersaoDaLista] = useState(0);
 
   useEffect(() => {
@@ -108,6 +109,10 @@ function GlobalIntakePage() {
     (e) => e.entity === "intake" || e.entity === "issue",
     () => setVersaoDaLista((versao) => versao + 1)
   );
+
+  const onAbrirSolicitacao = (solicitacao: SolicitacaoAberta | null) => {
+    if (solicitacao) router.push(buildLinkDaSolicitacao(slug, solicitacao));
+  };
 
   return (
     <div className="flex h-full w-full overflow-hidden">
@@ -171,9 +176,8 @@ function GlobalIntakePage() {
           <InboxIssueRoot
             workspaceSlug={workspaceSlug.toString()}
             projectId={activeProject.id}
-            inboxIssueId={inboxIssueId}
+            inboxIssueId={undefined}
             inboxAccessible={true}
-            navigationTab={navigationTab}
           />
         ) : (
           <div className="flex h-full flex-col overflow-hidden">
@@ -227,7 +231,7 @@ function GlobalIntakePage() {
                     <button
                       type="button"
                       key={intake.id}
-                      onClick={() => setSolicitacaoAberta(buildSolicitacaoAberta(intake))}
+                      onClick={() => onAbrirSolicitacao(buildSolicitacaoAberta(intake))}
                       className={cn(
                         "flex w-full items-center gap-3 border-b border-subtle px-6 py-3 text-left transition-colors hover:bg-surface-2",
                         solicitacaoAberta?.issueId === intake.issue?.id && "bg-surface-2",
@@ -267,12 +271,12 @@ function GlobalIntakePage() {
           </div>
         )}
       </div>
-      {solicitacaoAberta && workspaceSlug && (
+      {solicitacaoAberta && slug && (
         <GavetaDaSolicitacao
           key={solicitacaoAberta.issueId}
-          workspaceSlug={workspaceSlug.toString()}
+          workspaceSlug={slug}
           solicitacao={solicitacaoAberta}
-          onClose={() => setSolicitacaoAberta(null)}
+          onClose={() => router.push(buildLinkDaTriagemGlobal(slug))}
         />
       )}
     </div>

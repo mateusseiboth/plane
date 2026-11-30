@@ -69,7 +69,9 @@ export const InboxContentRoot = observer(function InboxContentRoot(props: TInbox
       : null,
     {
       revalidateOnFocus: false,
-      revalidateIfStale: false,
+      // A troca de sistema esvazia o store: sem a solicitação nele, busca de novo
+      // mesmo com o pedido em cache, senão a tela abria em branco.
+      revalidateIfStale: !inboxIssue,
     }
   );
 

@@ -11,6 +11,8 @@ import { Check, MessageSquareWarning } from "lucide-react";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 // components
 import { PageHead } from "@/components/core/page-title";
+import { GavetaDaSolicitacao } from "@/components/inbox/global/gaveta-da-solicitacao";
+import type { SolicitacaoAberta } from "@/components/inbox/global/modo-da-gaveta";
 import {
   AvisoDaPagina,
   CabecalhoDaPagina,
@@ -64,7 +66,9 @@ function OuvidoriaPage() {
   const [kind, setKind] = useState("");
   const [read, setRead] = useState("");
   const [pagina, setPagina] = useState(0);
-  const { data, error, isLoading, markLida, createSolicitacao } = useOuvidoria(
+  // A solicitação abre numa gaveta por cima da ouvidoria, sem trocar de tela.
+  const [solicitacaoAberta, setSolicitacaoAberta] = useState<SolicitacaoAberta | null>(null);
+  const { data, error, isLoading, refetch, markLida, createSolicitacao } = useOuvidoria(
     slug,
     { kind, read, cursor: buildPaginaCursor(POR_PAGINA, pagina) },
     canReadOuvidoria
@@ -73,6 +77,12 @@ function OuvidoriaPage() {
   const setFiltro = (aplicar: () => void) => {
     aplicar();
     setPagina(0);
+  };
+
+  // O que foi feito na gaveta (aceitar, encerrar) muda o processo mostrado na lista.
+  const onCloseSolicitacao = () => {
+    setSolicitacaoAberta(null);
+    void refetch();
   };
 
   const onMarkLida = async (id: string) => {
@@ -160,6 +170,7 @@ function OuvidoriaPage() {
                   item={item}
                   canCriar={canCriarSolicitacao}
                   onCriar={createSolicitacao}
+                  onAbrir={setSolicitacaoAberta}
                 />
               </div>
             ))}
@@ -171,6 +182,14 @@ function OuvidoriaPage() {
             />
           </div>
         </>
+      )}
+      {solicitacaoAberta && (
+        <GavetaDaSolicitacao
+          key={solicitacaoAberta.issueId}
+          workspaceSlug={slug}
+          solicitacao={solicitacaoAberta}
+          onClose={onCloseSolicitacao}
+        />
       )}
     </div>
   );

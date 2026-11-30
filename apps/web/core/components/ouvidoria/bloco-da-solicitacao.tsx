@@ -1,9 +1,9 @@
 import { useState } from "react";
-import Link from "next/link";
 import { Button } from "@plane/propel/button";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
 import { SelectPesquisavel } from "@/components/common/select-pesquisavel";
+import type { SolicitacaoAberta } from "@/components/inbox/global/modo-da-gaveta";
 import { botaoSecundario } from "@/components/ouvidoria/comum";
 import { formatDataHora } from "@/components/ouvidoria/helpers";
 import { readBlocoDaSolicitacao, type TSolicitacaoDaOuvidoria } from "@/components/ouvidoria/solicitacao-da-ouvidoria";
@@ -91,16 +91,22 @@ function ModalDeCriarSolicitacao({ slug, isOpen, onClose, onSubmit }: TPropsDoMo
   );
 }
 
-function ProcessoDaSolicitacao({ slug, solicitacao }: { slug: string; solicitacao: TSolicitacaoDaOuvidoria }) {
+type TPropsDoProcesso = {
+  solicitacao: TSolicitacaoDaOuvidoria;
+  onAbrir: (solicitacao: SolicitacaoAberta) => void;
+};
+
+function ProcessoDaSolicitacao({ solicitacao, onAbrir }: TPropsDoProcesso) {
   return (
     <div className="mt-3 rounded-md border border-subtle bg-surface-2 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href={`/${slug}/global-intake/?projectId=${solicitacao.project_id}&inboxIssueId=${solicitacao.issue_id}&currentTab=open`}
+        <button
+          type="button"
+          onClick={() => onAbrir({ projectId: solicitacao.project_id, issueId: solicitacao.issue_id })}
           className="text-13 font-medium text-accent-primary hover:underline"
         >
           {solicitacao.numero}
-        </Link>
+        </button>
         <span className="text-12 font-medium text-secondary">
           {solicitacao.situacao}
           {solicitacao.etapa ? ` · ${solicitacao.etapa}` : ""}
@@ -122,15 +128,16 @@ type TProps = {
   item: TOuvidoria;
   canCriar: boolean;
   onCriar: (id: string, dados: TNovaSolicitacaoDaOuvidoria) => Promise<unknown>;
+  onAbrir: (solicitacao: SolicitacaoAberta) => void;
 };
 
 /** A solicitação da ouvidoria: o processo, ou o botão de criar para quem pode. */
-export function BlocoDaSolicitacao({ slug, item, canCriar, onCriar }: TProps) {
+export function BlocoDaSolicitacao({ slug, item, canCriar, onCriar, onAbrir }: TProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const bloco = readBlocoDaSolicitacao({ solicitacao: item.solicitacao, canCriar });
   if (bloco === "nada") return null;
   if (bloco === "processo" && item.solicitacao)
-    return <ProcessoDaSolicitacao slug={slug} solicitacao={item.solicitacao} />;
+    return <ProcessoDaSolicitacao solicitacao={item.solicitacao} onAbrir={onAbrir} />;
 
   return (
     <div className="mt-3">

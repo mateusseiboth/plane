@@ -87,7 +87,7 @@ describe("buildDestinoNaFaixa", () => {
   it("solicitação ainda não aceita abre a solicitação, para aceitar ou recusar", () => {
     for (const status of [-3, -2, 0]) {
       expect(buildDestinoNaFaixa(urgente(status), "quality")).toBe(
-        "/quality/global-intake/?projectId=sistema-1&inboxIssueId=chamado-1&currentTab=open"
+        "/quality/global-intake/?projectId=sistema-1&inboxIssueId=chamado-1"
       );
     }
   });

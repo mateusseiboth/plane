@@ -9,7 +9,6 @@ import {
   ABAS_DA_TRIAGEM_GLOBAL,
   readAbaDaSolicitacao,
   readAbaPadraoDaTriagemGlobal,
-  readAbaDaTriagemDoSistema,
   readMensagemDaListaVazia,
 } from "@/components/inbox/global/abas-da-triagem-global";
 
@@ -60,15 +59,5 @@ describe("readMensagemDaListaVazia", () => {
 
   it("em Todos não há status a citar", () => {
     expect(readMensagemDaListaVazia("todos")).toBe("Nenhuma solicitação.");
-  });
-});
-
-describe("readAbaDaTriagemDoSistema", () => {
-  it("atendida, recusada e duplicada abrem na aba Fechadas da triagem do sistema", () => {
-    for (const status of [3, -1, 2]) expect(readAbaDaTriagemDoSistema(status)).toBe("closed");
-  });
-
-  it("pendente, adiada e aceita abrem na aba Abertas", () => {
-    for (const status of [-2, 0, 1]) expect(readAbaDaTriagemDoSistema(status)).toBe("open");
   });
 });
