@@ -16,6 +16,7 @@ import type {
 } from "@plane/types";
 import { getPaginaPath } from "@plane/utils";
 // components
+import { buildLinkDaSolicitacao } from "@/components/inbox/global/link-da-solicitacao";
 import { NumerosDoChamado } from "@/components/issues/numeros-do-chamado";
 import type { TPowerKSearchResultsKeys } from "@/components/power-k/core/types";
 // plane web imports
@@ -60,7 +61,7 @@ export const POWER_K_SEARCH_RESULTS_GROUPS_MAP: Record<TPowerKSearchResultsKeys,
     // valid sequence still resolve. Intake/triage items open in the intake view.
     path: (workItem: IWorkspaceIssueSearchResult) =>
       workItem?.is_intake
-        ? `/${workItem?.workspace__slug}/projects/${workItem?.project_id}/intake/?currentTab=open&inboxIssueId=${workItem?.id}`
+        ? buildLinkDaSolicitacao(workItem.workspace__slug, { projectId: workItem.project_id, issueId: workItem.id })
         : `/${workItem?.workspace__slug}/projects/${workItem?.project_id}/issues/${workItem?.id}`,
     title: "Chamados",
   },

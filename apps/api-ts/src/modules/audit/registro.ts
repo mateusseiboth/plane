@@ -102,11 +102,11 @@ const caminhoDoChamado = (slug: string, projectId: unknown, issueId: unknown) =>
   `/${slug}/projects/${projectId}/issues/${issueId}`;
 
 /**
- * Aba da triagem em que o item ainda aparece. Solicitação já aceita ou recusada
- * sai da lista de abertas: sem a aba certa o link abre a tela vazia.
+ * A solicitação abre na gaveta da Triagem global, que serve para qualquer
+ * situação; a triagem do sistema só abre o que está na lista da aba.
  */
-const ABA_DA_TRIAGEM: Record<string, string> = { "-2": "open", "0": "open" };
-const abaDaTriagem = (status: unknown) => ABA_DA_TRIAGEM[String(status ?? -2)] ?? "closed";
+const caminhoDaSolicitacao = (slug: string, projectId: unknown, issueId: unknown) =>
+  `/${slug}/global-intake/?projectId=${projectId}&inboxIssueId=${issueId}`;
 
 const MANIFESTACAO: Record<string, string> = { sugestao: "Sugestão", reclamacao: "Reclamação" };
 
@@ -147,13 +147,11 @@ const ESTRATEGIAS: Record<string, EstrategiaDeRegistro> = {
           projectId: true,
           deletedAt: true,
           entity: { select: { name: true } },
-          intakeIssues: { select: { status: true }, take: 1 },
         },
       })
     ),
     describe: (dado) => joinRotulo(tituloCurto(dado.name), entreParenteses(dado.entity?.name)),
-    caminho: (dado, _linha, slug) =>
-      `/${slug}/projects/${dado.projectId}/intake?currentTab=${abaDaTriagem(dado.intakeIssues?.[0]?.status)}&inboxIssueId=${dado.id}`,
+    caminho: (dado, _linha, slug) => caminhoDaSolicitacao(slug, dado.projectId, dado.id),
   },
 
   comment: {

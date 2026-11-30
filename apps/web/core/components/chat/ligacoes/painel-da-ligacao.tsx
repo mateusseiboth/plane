@@ -10,6 +10,7 @@ import { useState, type ReactNode } from "react";
 import { PhoneCall, PhoneMissed, Ticket } from "lucide-react";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import type { TEntityContact, TIssue } from "@plane/types";
+import { buildLinkDaSolicitacao } from "@/components/inbox/global/link-da-solicitacao";
 import { SelectPesquisavel } from "@/components/common/select-pesquisavel";
 import {
   buildChamadoDaLigacao,
@@ -184,7 +185,7 @@ function ChamadoDaLigacao({ slug, detalhe, projetos, api, onDone }: FormProps) {
   if (ligacao.ticket_label) {
     const href =
       ligacao.ticket_kind === "intake"
-        ? `/${slug}/projects/${ligacao.ticket_project_id}/intake?currentTab=open&inboxIssueId=${ligacao.ticket_id}`
+        ? buildLinkDaSolicitacao(slug, { projectId: ligacao.ticket_project_id ?? "", issueId: ligacao.ticket_id ?? "" })
         : `/${slug}/browse/${ligacao.ticket_label}/`;
     return (
       <a href={href} className="flex items-center gap-1.5 text-12 text-accent-primary hover:underline">

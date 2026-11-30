@@ -5,6 +5,7 @@ import { Dialog, Transition } from "@headlessui/react";
 import { useParams, useRouter } from "next/navigation";
 import { Search, X, FileText, Inbox, ArrowUpRight } from "lucide-react";
 import { cn, getPaginaPath } from "@plane/utils";
+import { buildLinkDaSolicitacao } from "@/components/inbox/global/link-da-solicitacao";
 import { NumerosDoChamado } from "@/components/issues/numeros-do-chamado";
 import { formatNumeroNoSistema } from "@/helpers/numero-no-sistema.helper";
 import { WorkspaceService } from "@/services/workspace.service";
@@ -55,7 +56,7 @@ const SEM_RESULTADOS: TResults = { issues: [], intakes: [], pages: [] };
 
 /** Para onde cada tipo de resultado leva. A página sem sistema abre na wiki. */
 const PATH_BY_TYPE: Record<SearchResult["type"], (slug: string, item: SearchResult) => string> = {
-  intake: (slug, item) => `/${slug}/global-intake/?projectId=${item.project?.id}&inboxIssueId=${item.id}`,
+  intake: (slug, item) => buildLinkDaSolicitacao(slug, { projectId: item.project?.id ?? "", issueId: item.id }),
   issue: (slug, item) => `/${slug}/projects/${item.project?.id}/issues/${item.id}/`,
   page: (slug, item) => getPaginaPath({ workspaceSlug: slug, pageId: item.id, projectIds: item.project_ids }),
 };

@@ -14,6 +14,7 @@ import type { TIssue } from "@plane/types";
 import { EIssueServiceType } from "@plane/types";
 import { Loader } from "@plane/ui";
 // assets
+import { buildLinkDaSolicitacao } from "@/components/inbox/global/link-da-solicitacao";
 import emptyIssueDark from "@/app/assets/empty-state/search/issues-dark.webp?url";
 import emptyIssueLight from "@/app/assets/empty-state/search/issues-light.webp?url";
 // components
@@ -87,7 +88,7 @@ export const IssueDetailsPage = observer(function IssueDetailsPage({ params }: R
 
   useEffect(() => {
     if (data?.is_intake) {
-      router.push(`/${workspaceSlug}/projects/${data.project_id}/intake/?currentTab=open&inboxIssueId=${data?.id}`);
+      router.push(buildLinkDaSolicitacao(workspaceSlug, { projectId: data.project_id ?? "", issueId: data.id }));
     }
   }, [workspaceSlug, data, router]);
 

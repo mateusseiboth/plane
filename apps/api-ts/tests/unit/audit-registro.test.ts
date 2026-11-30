@@ -110,17 +110,12 @@ describe("solicitação (triagem)", () => {
     expect(rotulo).toBe("Solicitação Instalar o módulo de protocolo (Prefeitura de Palmeira)");
   });
 
-  test("pendente abre a triagem na aba de abertas, já com o item selecionado", () => {
-    const { caminho } = describeRegistro(linha("intake", solicitacao.id), solicitacao, SLUG);
-    expect(caminho).toBe(
-      `/quality/projects/${solicitacao.projectId}/intake?currentTab=open&inboxIssueId=${solicitacao.id}`
-    );
-  });
-
-  test("já triada abre a aba de fechadas, senão o item não aparece na lista", () => {
-    const aceita = { ...solicitacao, intakeIssues: [{ status: 1 }] };
-    const { caminho } = describeRegistro(linha("intake", solicitacao.id), aceita, SLUG);
-    expect(caminho).toContain("currentTab=closed");
+  test("abre a solicitação na triagem global, em qualquer situação", () => {
+    for (const status of [-3, -2, -1, 0, 1, 2, 3]) {
+      const naSituacao = { ...solicitacao, intakeIssues: [{ status }] };
+      const { caminho } = describeRegistro(linha("intake", solicitacao.id), naSituacao, SLUG);
+      expect(caminho).toBe(`/quality/global-intake/?projectId=${solicitacao.projectId}&inboxIssueId=${solicitacao.id}`);
+    }
   });
 });
 
