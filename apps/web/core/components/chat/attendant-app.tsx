@@ -418,8 +418,6 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
   const [showDashboard, setShowDashboard] = useState(false);
   const [showNewChat, setShowNewChat] = useState(false);
   const [showGerenciador, setShowGerenciador] = useState(false);
-  // "Sem meu nome": a próxima mensagem vai sem o nome do atendente.
-  const [semNome, setSemNome] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
   // Encerramento: classificar o atendimento e, se faltar, cadastrar o contato.
   const [encerrando, setEncerrando] = useState(false);
@@ -802,10 +800,8 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
         created_at: new Date().toISOString(),
       } as ChatMessage,
     ]);
-    send({ type: "agent.message", session_id: activeId, text, without_sender_name: semNome });
+    send({ type: "agent.message", session_id: activeId, text });
     setDraft("");
-    // Vale por mensagem: a seguinte volta a levar o nome.
-    setSemNome(false);
     setSlaSessions((prev) => {
       const n = new Set(prev);
       n.delete(activeId);
@@ -1535,8 +1531,6 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                   <FerramentasDoCompositor
                     slug={slug}
                     apiUrl={config.api_url}
-                    semNome={semNome}
-                    onSemNomeChange={setSemNome}
                     onFrase={(frase) => setDraft((atual) => insertFrase(atual, frase))}
                   />
                   <textarea

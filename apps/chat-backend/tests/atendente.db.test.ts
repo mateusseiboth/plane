@@ -256,7 +256,7 @@ describe("chave de acesso remoto", () => {
     expect(r.body).toMatchObject({ type: "chave", text: "123 456 789", sender: "attendant" });
   });
 
-  it("no WhatsApp vai em negrito, com ou sem o nome do atendente", async () => {
+  it("no WhatsApp vai em negrito, sempre com o nome do atendente", async () => {
     const s = await createSessao({ channel: "whatsapp", clientPhone: "5567999000111" });
     zapi.reset();
     await call("POST", `/workspaces/${slug}/sessions/${s.id}/chave/`, { chave: "AB-12" });
@@ -264,8 +264,8 @@ describe("chave de acesso remoto", () => {
     expect(comNome.body.message).toMatch(/^\*.+\*:\nChave de acesso remoto: \*AB-12\*$/);
     zapi.reset();
     await call("POST", `/workspaces/${slug}/sessions/${s.id}/chave/`, { chave: "CD-34", without_sender_name: true });
-    const semNome = await zapi.waitFor((c) => c.action === "send-text");
-    expect(semNome.body.message).toBe("Chave de acesso remoto: *CD-34*");
+    const pediuSemNome = await zapi.waitFor((c) => c.action === "send-text");
+    expect(pediuSemNome.body.message).toMatch(/^\*.+\*:\nChave de acesso remoto: \*CD-34\*$/);
   });
 });
 
