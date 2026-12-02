@@ -35,7 +35,7 @@ describe("buildRespostaDoArquivo", () => {
   const fonte = new Blob([new Uint8Array(TAMANHO).map((_, i) => i % 256)]);
 
   it("sem faixa: 200 com o arquivo todo e o aviso de que aceita pedaços", async () => {
-    const r = buildRespostaDoArquivo(fonte, { mimeType: "video/mp4", range: null });
+    const r = await buildRespostaDoArquivo(fonte, { mimeType: "video/mp4", range: null });
     expect(r.status).toBe(200);
     expect(r.headers.get("accept-ranges")).toBe("bytes");
     expect(r.headers.get("content-length")).toBe(String(TAMANHO));
@@ -44,17 +44,36 @@ describe("buildRespostaDoArquivo", () => {
   });
 
   it("com faixa: 206 só com o pedaço pedido", async () => {
-    const r = buildRespostaDoArquivo(fonte, { mimeType: "video/mp4", range: "bytes=10-19" });
+    const r = await buildRespostaDoArquivo(fonte, { mimeType: "video/mp4", range: "bytes=10-19" });
     expect(r.status).toBe(206);
     expect(r.headers.get("content-range")).toBe(`bytes 10-19/${TAMANHO}`);
     expect(r.headers.get("content-length")).toBe("10");
     expect([...new Uint8Array(await r.arrayBuffer())]).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
   });
 
-  it("faixa fora do arquivo: 416 dizendo o tamanho", () => {
-    const r = buildRespostaDoArquivo(fonte, { mimeType: "video/mp4", range: "bytes=5000-" });
+  it("faixa fora do arquivo: 416 dizendo o tamanho", async () => {
+    const r = await buildRespostaDoArquivo(fonte, { mimeType: "video/mp4", range: "bytes=5000-" });
     expect(r.status).toBe(416);
     expect(r.headers.get("content-range")).toBe(`bytes */${TAMANHO}`);
+  });
+
+  it("faixa aberta num arquivo grande sai em pedaço limitado, e o player pede o resto", async () => {
+    const r = await buildRespostaDoArquivo(fonte, { mimeType: "video/mp4", range: "bytes=100-", faixaMaxima: 50 });
+    expect(r.status).toBe(206);
+    expect(r.headers.get("content-range")).toBe(`bytes 100-149/${TAMANHO}`);
+    expect((await r.arrayBuffer()).byteLength).toBe(50);
+  });
+
+  it("entrega só o pedaço mesmo quando o stream da fonte ignora o fim (S3 no Bun)", async () => {
+    // Servido como corpo, o `S3File.slice(a, b)` vai até o fim do arquivo; o arrayBuffer corta certo.
+    const fonteDoS3 = {
+      size: TAMANHO,
+      slice: (inicio?: number, fim?: number) =>
+        Object.assign(fonte.slice(inicio), { arrayBuffer: () => fonte.slice(inicio, fim).arrayBuffer() }),
+    };
+    const r = await buildRespostaDoArquivo(fonteDoS3, { mimeType: "video/mp4", range: "bytes=20-29" });
+    const reembalada = new Response(r.body, { status: r.status, headers: r.headers });
+    expect((await reembalada.arrayBuffer()).byteLength).toBe(10);
   });
 });
 

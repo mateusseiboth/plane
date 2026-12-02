@@ -51,22 +51,38 @@ export const isInicioDoArquivo = (cabecalho: string | null | undefined): boolean
 
 const CACHE = "public, max-age=31536000";
 
-export function buildRespostaDoArquivo(
+/**
+ * Teto de cada pedaço. O pedaço é lido em memória (o corpo de `S3File.slice`
+ * servido pelo Bun ignora o fim e mandava o resto do arquivo), então ele tem
+ * tamanho limitado; o player pede o próximo sozinho, como a norma permite.
+ */
+export const FAIXA_MAXIMA = 8 * 1024 * 1024;
+
+const limitFaixa = (faixa: Faixa, faixaMaxima: number): Faixa => ({
+  inicio: faixa.inicio,
+  fim: Math.min(faixa.fim, faixa.inicio + faixaMaxima - 1),
+});
+
+type OpcoesDaResposta = { mimeType: string; range: string | null | undefined; faixaMaxima?: number };
+
+export async function buildRespostaDoArquivo(
   fonte: Fonte,
-  { mimeType, range }: { mimeType: string; range: string | null | undefined }
-): Response {
+  { mimeType, range, faixaMaxima = FAIXA_MAXIMA }: OpcoesDaResposta
+): Promise<Response> {
   const base = { "Content-Type": mimeType, "Cache-Control": CACHE, "Accept-Ranges": "bytes" };
-  const faixa = parseFaixa(range, fonte.size);
-  if (faixa === "fora")
+  const pedida = parseFaixa(range, fonte.size);
+  if (pedida === "fora")
     return new Response(null, { status: 416, headers: { ...base, "Content-Range": `bytes */${fonte.size}` } });
-  if (!faixa)
+  if (!pedida)
     return new Response(fonte.slice(), { status: 200, headers: { ...base, "Content-Length": String(fonte.size) } });
-  return new Response(fonte.slice(faixa.inicio, faixa.fim + 1), {
+  const faixa = limitFaixa(pedida, faixaMaxima);
+  const pedaco = await fonte.slice(faixa.inicio, faixa.fim + 1).arrayBuffer();
+  return new Response(pedaco, {
     status: 206,
     headers: {
       ...base,
       "Content-Range": `bytes ${faixa.inicio}-${faixa.fim}/${fonte.size}`,
-      "Content-Length": String(faixa.fim - faixa.inicio + 1),
+      "Content-Length": String(pedaco.byteLength),
     },
   });
 }
