@@ -4,14 +4,14 @@
 // S3 API, so any S3-compatible endpoint works with just endpoint+region+keys.
 
 import prisma from "@db";
-import {existsSync, mkdirSync} from "fs";
-import {mkdir, readFile, rm, writeFile} from "fs/promises";
+import { existsSync, mkdirSync } from "fs";
+import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 
 const MEDIA_ROOT = process.env.MEDIA_ROOT || path.join(process.cwd(), "media");
 if (!existsSync(MEDIA_ROOT)) {
   try {
-    mkdirSync(MEDIA_ROOT, {recursive: true});
+    mkdirSync(MEDIA_ROOT, { recursive: true });
   } catch {
     // best effort; saveAsset will surface a real error if the dir is unusable
   }
@@ -25,21 +25,23 @@ export type S3Config = {
   secret_key?: string;
 };
 
-function isUsable(cfg: S3Config | null | undefined): cfg is Required<Pick<S3Config, "endpoint" | "bucket" | "access_key" | "secret_key">> & S3Config {
+function isUsable(
+  cfg: S3Config | null | undefined
+): cfg is Required<Pick<S3Config, "endpoint" | "bucket" | "access_key" | "secret_key">> & S3Config {
   return Boolean(cfg && cfg.endpoint && cfg.bucket && cfg.access_key && cfg.secret_key);
 }
 
 // Cache the resolved config/client for a short window so we don't read the
 // Instance row on every upload/serve, but still pick up settings changes quickly.
 const TTL_MS = 30_000;
-let cache: {at: number; client: any | null} = {at: 0, client: null};
+let cache: { at: number; client: any | null } = { at: 0, client: null };
 
 async function getClient(): Promise<any | null> {
   const now = Date.now();
   if (now - cache.at < TTL_MS) return cache.client;
   let client: any | null = null;
   try {
-    const instance = await prisma.instance.findFirst({select: {configurations: true}});
+    const instance = await prisma.instance.findFirst({ select: { configurations: true } });
     const cfg = (instance?.configurations as any)?.s3 as S3Config | undefined;
     if (isUsable(cfg)) {
       // Bun.S3Client is provided by the Bun runtime (untyped in plain tsc).
@@ -55,13 +57,13 @@ async function getClient(): Promise<any | null> {
     console.error("[storage] failed to build S3 client, using local disk:", e);
     client = null;
   }
-  cache = {at: now, client};
+  cache = { at: now, client };
   return client;
 }
 
 /** Force the next operation to re-read the storage config (call after settings change). */
 export function invalidateStorageCache() {
-  cache = {at: 0, client: null};
+  cache = { at: 0, client: null };
 }
 
 function localPath(key: string) {
@@ -73,7 +75,7 @@ async function serveLocal(key: string, mimeType?: string | null): Promise<Respon
   if (!existsSync(fp)) return null;
   const buf = await readFile(fp);
   return new Response(buf, {
-    headers: {"Content-Type": mimeType ?? "application/octet-stream", "Cache-Control": "public, max-age=31536000"},
+    headers: { "Content-Type": mimeType ?? "application/octet-stream", "Cache-Control": "public, max-age=31536000" },
   });
 }
 
@@ -84,7 +86,7 @@ export async function saveAsset(key: string, file: Blob): Promise<void> {
     return;
   }
   const fp = localPath(key);
-  await mkdir(path.dirname(fp), {recursive: true});
+  await mkdir(path.dirname(fp), { recursive: true });
   await writeFile(fp, Buffer.from(await file.arrayBuffer()));
 }
 
@@ -119,7 +121,7 @@ export async function serveAsset(key: string, mimeType?: string | null): Promise
 export async function deleteAsset(key: string): Promise<void> {
   const client = await getClient();
   if (client) await client.delete(key).catch((e: unknown) => console.error("[storage] S3 delete failed:", e));
-  await rm(localPath(key), {force: true});
+  await rm(localPath(key), { force: true });
 }
 
 export async function copyAsset(srcKey: string, destKey: string): Promise<void> {
@@ -143,7 +145,7 @@ export async function copyAsset(srcKey: string, destKey: string): Promise<void> 
       await client.write(destKey, buf);
     } else {
       const dp = localPath(destKey);
-      await mkdir(path.dirname(dp), {recursive: true});
+      await mkdir(path.dirname(dp), { recursive: true });
       await writeFile(dp, buf);
     }
   }
