@@ -157,7 +157,14 @@ export type NovoChamadoDoChat = {
 
 export type ChamadoDoChat = {
   id: string;
-  issue: { id: string; name: string; project_id: string; sequence_id: number; label: string; ticket_number?: string | null };
+  issue: {
+    id: string;
+    name: string;
+    project_id: string;
+    sequence_id: number;
+    label: string;
+    ticket_number?: string | null;
+  };
   anexos: number;
   anexos_falharam: number;
 };
@@ -215,7 +222,10 @@ export class ChatService extends APIService {
         // API: same-origin proxy. Honor only a custom PATH from the stored config.
         let apiPath = "/chat-api";
         try {
-          if (d.api_url) apiPath = (new URL(d.api_url, origin || "http://localhost").pathname || "/chat-api").replace(/\/$/, "") || "/chat-api";
+          if (d.api_url)
+            apiPath =
+              (new URL(d.api_url, origin || "http://localhost").pathname || "/chat-api").replace(/\/$/, "") ||
+              "/chat-api";
         } catch {
           /* keep default */
         }
@@ -240,7 +250,11 @@ export class ChatService extends APIService {
   }
 
   /** Abre o chamado a partir da conversa, com transcrição e arquivos (api-ts). */
-  async createChamadoFromChat(workspaceSlug: string, projectId: string, data: NovoChamadoDoChat): Promise<ChamadoDoChat> {
+  async createChamadoFromChat(
+    workspaceSlug: string,
+    projectId: string,
+    data: NovoChamadoDoChat
+  ): Promise<ChamadoDoChat> {
     return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/inbox-issues/from-chat/`, data)
       .then((r) => r?.data)
       .catch((e) => {
@@ -303,8 +317,7 @@ export function chatApi(apiUrl: string) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contact_id: contactId, message }),
       }),
-    attendants: (slug: string): Promise<{ results: ChatAttendant[] }> =>
-      req(`/workspaces/${slug}/attendants/`),
+    attendants: (slug: string): Promise<{ results: ChatAttendant[] }> => req(`/workspaces/${slug}/attendants/`),
     transfer: (slug: string, sessionId: string, toUserId: string): Promise<ChatSession> =>
       req(`/workspaces/${slug}/sessions/${sessionId}/transfer/`, {
         method: "POST",
@@ -314,9 +327,17 @@ export function chatApi(apiUrl: string) {
     contacts: (slug: string, search = ""): Promise<any[]> =>
       req(`/workspaces/${slug}/config/contacts/${search ? `?search=${encodeURIComponent(search)}` : ""}`),
     createContact: (slug: string, data: { name?: string; phone?: string; email?: string }) =>
-      req(`/workspaces/${slug}/config/contacts/`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }),
+      req(`/workspaces/${slug}/config/contacts/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      }),
     mediaUrl: (key: string | null, mime?: string | null) =>
-      key ? (key.startsWith("ext:") ? key.slice(4) : `${base}/media/${key}${mime ? `?mime=${encodeURIComponent(mime)}` : ""}`) : null,
+      key
+        ? key.startsWith("ext:")
+          ? key.slice(4)
+          : `${base}/media/${key}${mime ? `?mime=${encodeURIComponent(mime)}` : ""}`
+        : null,
 
     // ── config registries (TUDO configurável) ──
     getBot: (slug: string) => req(`/workspaces/${slug}/config/bot/`),
@@ -327,7 +348,8 @@ export function chatApi(apiUrl: string) {
     deleteMenu: (slug: string, id: string) => req(`/workspaces/${slug}/config/menu/${id}/`, { method: "DELETE" }),
     listFlows: (slug: string) => req(`/workspaces/${slug}/config/flows/`),
     createFlow: (slug: string, data: any) => req(`/workspaces/${slug}/config/flows/`, jsonPost(data)),
-    updateFlow: (slug: string, id: string, data: any) => req(`/workspaces/${slug}/config/flows/${id}/`, jsonPatch(data)),
+    updateFlow: (slug: string, id: string, data: any) =>
+      req(`/workspaces/${slug}/config/flows/${id}/`, jsonPatch(data)),
     deleteFlow: (slug: string, id: string) => req(`/workspaces/${slug}/config/flows/${id}/`, { method: "DELETE" }),
     /** Destinos do passo "ação" do robô (ouvidoria, currículo, e-mail do responsável). */
     listDestinos: (slug: string): Promise<ChatDestino[]> => req(`/workspaces/${slug}/config/bot/destinos/`),
@@ -335,10 +357,18 @@ export function chatApi(apiUrl: string) {
     createQueue: (slug: string, name: string) => req(`/workspaces/${slug}/config/queues/`, jsonPost({ name })),
     deleteQueue: (slug: string, id: string) => req(`/workspaces/${slug}/config/queues/${id}/`, { method: "DELETE" }),
     setQueueMembers: (slug: string, id: string, userIds: string[]) =>
-      req(`/workspaces/${slug}/config/queues/${id}/members/`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_ids: userIds }) }),
+      req(`/workspaces/${slug}/config/queues/${id}/members/`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_ids: userIds }),
+      }),
     getSchedules: (slug: string, userId: string) => req(`/workspaces/${slug}/config/schedules/${userId}/`),
     saveSchedules: (slug: string, userId: string, data: any) =>
-      req(`/workspaces/${slug}/config/schedules/${userId}/`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }),
+      req(`/workspaces/${slug}/config/schedules/${userId}/`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      }),
     getProvider: (slug: string) => req(`/workspaces/${slug}/config/provider/`),
     saveProvider: (slug: string, data: any) => req(`/workspaces/${slug}/config/provider/`, jsonPatch(data)),
     listAttendantStatus: (slug: string): Promise<{ user_id: string; is_invisible: boolean }[]> =>

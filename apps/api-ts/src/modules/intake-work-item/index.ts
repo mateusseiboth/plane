@@ -12,10 +12,13 @@ import { paginate } from "@utils/pagination";
 import { diffChange, recordActivities, type ActivityChange } from "@utils/activity";
 import { registrarVersaoDaDescricao, serializarVersao } from "@utils/versoes-da-descricao";
 import { acompanharSolicitacao } from "@utils/atendimento-da-solicitacao";
-import {EProjectAction, requireProjectAnyAction, requireRoleAction} from "@utils/permission-checks";
+import { EProjectAction, requireProjectAnyAction, requireRoleAction } from "@utils/permission-checks";
 import { isPriorityChange } from "@utils/prioridade";
 
-function isoDate(d: any) { if (!d) return null; return d instanceof Date ? d.toISOString() : String(d); }
+function isoDate(d: any) {
+  if (!d) return null;
+  return d instanceof Date ? d.toISOString() : String(d);
+}
 
 export const intakeWorkItemModule = new Elysia({ prefix: "/workspaces/:slug/projects/:project_id/intake-work-items" })
   .use(authPlugin)
@@ -39,9 +42,13 @@ export const intakeWorkItemModule = new Elysia({ prefix: "/workspaces/:slug/proj
     ]);
     const hasNext = issues.length > perPage;
     return {
-      total_count: total, total_results: total, results: issues.slice(0, perPage).map(serializeIssue),
-      next_cursor: `${perPage}:${page + 1}:0`, prev_cursor: `${perPage}:${Math.max(0, page - 1)}:1`,
-      next_page_results: hasNext, prev_page_results: page > 0,
+      total_count: total,
+      total_results: total,
+      results: issues.slice(0, perPage).map(serializeIssue),
+      next_cursor: `${perPage}:${page + 1}:0`,
+      prev_cursor: `${perPage}:${Math.max(0, page - 1)}:1`,
+      next_page_results: hasNext,
+      prev_page_results: page > 0,
     };
   })
 
@@ -49,8 +56,14 @@ export const intakeWorkItemModule = new Elysia({ prefix: "/workspaces/:slug/proj
   .get("/:issue_id/", async ({ params: { slug, project_id, issue_id }, user, set }) => {
     const ws = await getWorkspaceOrFail(slug);
     await getProjectOrFail(ws.id, project_id, user.id);
-    const issue = await prisma.issue.findFirst({ where: { id: issue_id, projectId: project_id, deletedAt: null }, include: ISSUE_INCLUDE });
-    if (!issue) { set.status = 404; return { detail: "Não encontrado." }; }
+    const issue = await prisma.issue.findFirst({
+      where: { id: issue_id, projectId: project_id, deletedAt: null },
+      include: ISSUE_INCLUDE,
+    });
+    if (!issue) {
+      set.status = 404;
+      return { detail: "Não encontrado." };
+    }
     return serializeIssue(issue);
   })
 
@@ -69,13 +82,19 @@ export const intakeWorkItemModule = new Elysia({ prefix: "/workspaces/:slug/proj
     });
   })
 
-  .get("/:issue_id/description-versions/:version_id/", async ({ params: { slug, project_id, issue_id, version_id }, user, set }) => {
-    const ws = await getWorkspaceOrFail(slug);
-    await getProjectOrFail(ws.id, project_id, user.id);
-    const v = await prisma.issueVersion.findFirst({ where: { id: version_id, issueId: issue_id } });
-    if (!v) { set.status = 404; return { detail: "Não encontrado." }; }
-    return serializarVersao(v, { issueId: issue_id, workspaceId: ws.id, projectId: project_id });
-  })
+  .get(
+    "/:issue_id/description-versions/:version_id/",
+    async ({ params: { slug, project_id, issue_id, version_id }, user, set }) => {
+      const ws = await getWorkspaceOrFail(slug);
+      await getProjectOrFail(ws.id, project_id, user.id);
+      const v = await prisma.issueVersion.findFirst({ where: { id: version_id, issueId: issue_id } });
+      if (!v) {
+        set.status = 404;
+        return { detail: "Não encontrado." };
+      }
+      return serializarVersao(v, { issueId: issue_id, workspaceId: ws.id, projectId: project_id });
+    }
+  )
 
   // ── History ──────────────────────────────────────────────────────────────────
   .get("/:issue_id/history/", async ({ params: { slug, project_id, issue_id }, user, query }) => {
@@ -98,11 +117,20 @@ export const intakeWorkItemModule = new Elysia({ prefix: "/workspaces/:slug/proj
     const where: any = { issueId: issue_id, deletedAt: null, issueCommentId: null };
     const activities = await prisma.issueActivity.findMany({ where, orderBy: { createdAt: "asc" }, take: 100 });
     return activities.map((a: any) => ({
-      id: a.id, issue: issue_id, project: a.projectId, workspace: a.workspaceId,
-      actor: a.actorId ?? null, verb: a.verb, field: a.field ?? null,
-      old_value: a.oldValue ?? null, new_value: a.newValue ?? null,
-      comment: a.comment ?? "", epoch: a.epoch ?? null, issue_comment: a.issueCommentId ?? null,
-      created_at: isoDate(a.createdAt), updated_at: isoDate(a.updatedAt),
+      id: a.id,
+      issue: issue_id,
+      project: a.projectId,
+      workspace: a.workspaceId,
+      actor: a.actorId ?? null,
+      verb: a.verb,
+      field: a.field ?? null,
+      old_value: a.oldValue ?? null,
+      new_value: a.newValue ?? null,
+      comment: a.comment ?? "",
+      epoch: a.epoch ?? null,
+      issue_comment: a.issueCommentId ?? null,
+      created_at: isoDate(a.createdAt),
+      updated_at: isoDate(a.updatedAt),
     }));
   })
 
@@ -143,14 +171,22 @@ export const intakeWorkItemModule = new Elysia({ prefix: "/workspaces/:slug/proj
       const changes: ActivityChange[] = [];
       if (newStateId !== undefined && before.stateId !== newStateId) {
         const target = await prisma.state.findFirst({ where: { id: newStateId }, select: { name: true } });
-        changes.push({ field: "state", oldValue: before.state?.name ?? null, newValue: target?.name ?? null, comment: "updated the state" });
+        changes.push({
+          field: "state",
+          oldValue: before.state?.name ?? null,
+          newValue: target?.name ?? null,
+          comment: "updated the state",
+        });
       }
       if (b.priority !== undefined) {
         const c = diffChange("priority", before.priority, b.priority, "updated the priority");
         if (c) changes.push(c);
       }
       if (abriuVersao) changes.push({ field: "description", comment: "updated the description" });
-      await recordActivities({ issueId: issue_id, workspaceId: ws.id, projectId: project_id, actorId: user.id }, changes);
+      await recordActivities(
+        { issueId: issue_id, workspaceId: ws.id, projectId: project_id, actorId: user.id },
+        changes
+      );
     }
 
     // Concluir pela triagem fecha a solicitação igual a concluir pelo quadro.

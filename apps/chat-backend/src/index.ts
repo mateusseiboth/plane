@@ -113,7 +113,7 @@ async function onWsMessage(
     await persistAndBroadcast({
       sessionId: ctx.sessionId,
       sender: "client",
-      type: msg.media_key ? msg.media_type ?? "file" : "text",
+      type: msg.media_key ? (msg.media_type ?? "file") : "text",
       text: msg.text ?? null,
       senderName: session.clientName ?? null,
       mediaKey: msg.media_key ?? null,
@@ -144,7 +144,8 @@ async function onWsMessage(
   }
   if (type === "client.delete" && ctx.sessionId && msg.message_id) {
     const result = await deleteMessage(msg.message_id, { kind: "client", sessionId: ctx.sessionId });
-    if (!result.ok) reply({ type: "error", action: "message.delete", message_id: msg.message_id, detail: result.reason });
+    if (!result.ok)
+      reply({ type: "error", action: "message.delete", message_id: msg.message_id, detail: result.reason });
     return;
   }
   if (type === "client.end" && ctx.sessionId) {
@@ -171,7 +172,7 @@ async function onWsMessage(
       return reply({ type: "error", action: "message.send", session_id: sessionId, detail: SO_O_DONO_ESCREVE });
     await deliverOutbound(session as any, {
       sender: "attendant",
-      type: msg.media_key ? msg.media_type ?? "file" : "text",
+      type: msg.media_key ? (msg.media_type ?? "file") : "text",
       text: msg.text ?? null,
       senderUserId: ctx.userId,
       mediaKey: msg.media_key ?? null,
@@ -184,7 +185,10 @@ async function onWsMessage(
     return;
   }
   if (type === "agent.typing" && sessionId) {
-    const dono = await prisma.chatSession.findUnique({ where: { id: sessionId }, select: { assignedAttendantId: true } });
+    const dono = await prisma.chatSession.findUnique({
+      where: { id: sessionId },
+      select: { assignedAttendantId: true },
+    });
     if (!dono || isConversaDeOutroAtendente(dono, ctx.userId)) return;
     return sendToSession(sessionId, { type: "typing", who: "attendant", session_id: sessionId });
   }
@@ -195,7 +199,8 @@ async function onWsMessage(
   }
   if (type === "agent.delete" && msg.message_id) {
     const result = await deleteMessage(msg.message_id, { kind: "attendant", userId: ctx.userId });
-    if (!result.ok) reply({ type: "error", action: "message.delete", message_id: msg.message_id, detail: result.reason });
+    if (!result.ok)
+      reply({ type: "error", action: "message.delete", message_id: msg.message_id, detail: result.reason });
     return;
   }
   if (type === "agent.read" && sessionId) {
@@ -209,9 +214,19 @@ async function onWsMessage(
   if (type === "agent.close" && sessionId) {
     // Mesma ação do `POST .../close/` (`chat.encerrar`); sem entidade, não encerra e o atendente é avisado.
     if (!(await hasChatAction(ctx.workspaceId, ctx.userId, CHAT_ACTION.ENCERRAR)))
-      return reply({ type: "error", action: "session.close", session_id: sessionId, detail: SEM_PERMISSAO_PARA_ENCERRAR });
+      return reply({
+        type: "error",
+        action: "session.close",
+        session_id: sessionId,
+        detail: SEM_PERMISSAO_PARA_ENCERRAR,
+      });
     return void closeWithEncerramento(sessionId, msg, ctx.userId).catch((e) =>
-      reply({ type: "error", action: "session.close", session_id: sessionId, detail: e instanceof EncerramentoError ? e.message : "Não foi possível encerrar." })
+      reply({
+        type: "error",
+        action: "session.close",
+        session_id: sessionId,
+        detail: e instanceof EncerramentoError ? e.message : "Não foi possível encerrar.",
+      })
     );
   }
 }
@@ -384,7 +399,10 @@ const app = new Elysia()
       return autorizada.body;
     }
     const { sessao: session, acesso: viewer } = autorizada;
-    const messages = await prisma.chatMessage.findMany({ where: { sessionId: session.id }, orderBy: { createdAt: "asc" } });
+    const messages = await prisma.chatMessage.findMany({
+      where: { sessionId: session.id },
+      orderBy: { createdAt: "asc" },
+    });
     // LGPD: abrir a transcrição é acesso ao conteúdo da conversa do cliente.
     recordChatAudit({
       workspaceSlug: session.workspaceId,
@@ -450,7 +468,12 @@ const app = new Elysia()
     // Cada recorte pode trazer o próprio `OR`: juntos por `AND`, um não apaga o outro.
     const whereFilter = {
       workspaceId: slug,
-      AND: [buildFiltroDaVisibilidade({ userId: user.id, verTodas, verFila }, requested), recorteDeHoje, recorteDaBusca, filtroDeCanal],
+      AND: [
+        buildFiltroDaVisibilidade({ userId: user.id, verTodas, verFila }, requested),
+        recorteDeHoje,
+        recorteDaBusca,
+        filtroDeCanal,
+      ],
     };
 
     const sessions = await prisma.chatSession.findMany({
@@ -460,15 +483,13 @@ const app = new Elysia()
       // encerrado. Sem isso o Postgres põe NULO primeiro na ordem decrescente, e
       // as 13.202 conversas migradas do SAC sem `lastClientMessageAt` ocupavam as
       // 200 vagas: quem encerrasse um atendimento não o encontrava mais.
-      orderBy: [
-        { status: "asc" },
-        { lastClientMessageAt: { sort: "desc", nulls: "last" } },
-        { createdAt: "desc" },
-      ],
+      orderBy: [{ status: "asc" }, { lastClientMessageAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
       take: 200,
     });
     // unread counts for this attendant
-    const reads = await prisma.chatReadState.findMany({ where: { userId: user.id, sessionId: { in: sessions.map((s) => s.id) } } });
+    const reads = await prisma.chatReadState.findMany({
+      where: { userId: user.id, sessionId: { in: sessions.map((s) => s.id) } },
+    });
     const readMap = new Map(reads.map((r) => [r.sessionId, r.lastReadAt]));
     const results = await Promise.all(
       sessions.map(async (s) => {
@@ -477,11 +498,31 @@ const app = new Elysia()
           prisma.chatMessage.count({
             where: { sessionId: s.id, sender: { in: ["client"] }, ...(since ? { createdAt: { gt: since } } : {}) },
           }),
-          prisma.chatMessage.findFirst({ where: { sessionId: s.id, deletedAt: null }, orderBy: { createdAt: "desc" }, select: { text: true, type: true, sender: true, createdAt: true } }),
+          prisma.chatMessage.findFirst({
+            where: { sessionId: s.id, deletedAt: null },
+            orderBy: { createdAt: "desc" },
+            select: { text: true, type: true, sender: true, createdAt: true },
+          }),
         ]);
-        const preview = last ? (last.text || (last.type === "image" ? "📷 Imagem" : last.type === "audio" ? "🎤 Áudio" : last.type === "video" ? "🎬 Vídeo" : last.type === "file" ? "📎 Arquivo" : "")) : "";
+        const preview = last
+          ? last.text ||
+            (last.type === "image"
+              ? "📷 Imagem"
+              : last.type === "audio"
+                ? "🎤 Áudio"
+                : last.type === "video"
+                  ? "🎬 Vídeo"
+                  : last.type === "file"
+                    ? "📎 Arquivo"
+                    : "")
+          : "";
         const serializada = applyVisaoDaAvaliacao(serializeSession(s), canVerAvaliacao);
-        return { ...serializada, unread, last_message: preview, last_message_at: last?.createdAt ?? s.lastClientMessageAt ?? s.createdAt };
+        return {
+          ...serializada,
+          unread,
+          last_message: preview,
+          last_message_at: last?.createdAt ?? s.lastClientMessageAt ?? s.createdAt,
+        };
       })
     );
     return { results };
@@ -516,7 +557,12 @@ const app = new Elysia()
       },
     });
     if (b.message) {
-      await deliverOutbound(session as any, { sender: "attendant", type: "text", text: b.message, senderUserId: acesso.userId });
+      await deliverOutbound(session as any, {
+        sender: "attendant",
+        type: "text",
+        text: b.message,
+        senderUserId: acesso.userId,
+      });
     }
     return serializeSession(session);
   })
@@ -563,7 +609,12 @@ const app = new Elysia()
     const toName = await attendantName(toUserId);
 
     // Internal trail (visible to attendants) + a friendly note to the client.
-    await persistAndBroadcast({ sessionId: id, sender: "system", type: "event", text: `Atendimento transferido para ${toName}.` });
+    await persistAndBroadcast({
+      sessionId: id,
+      sender: "system",
+      type: "event",
+      text: `Atendimento transferido para ${toName}.`,
+    });
     await deliverOutbound(updated as any, {
       sender: "system",
       type: "event",
@@ -672,11 +723,7 @@ const app = new Elysia()
       const data: any = ws.data ?? {};
 
       // 1. Try the raw Request URL (most reliable in Bun/Elysia 1.4)
-      const rawUrl: string =
-        data?.request?.url ??
-        (ws as any)?.request?.url ??
-        data?.url ??
-        "";
+      const rawUrl: string = data?.request?.url ?? (ws as any)?.request?.url ?? data?.url ?? "";
 
       const qs = rawUrl.includes("?") ? rawUrl.slice(rawUrl.indexOf("?") + 1) : "";
       const urlParams = new URLSearchParams(qs);
@@ -711,7 +758,15 @@ const app = new Elysia()
             return null;
           }
           const ctx = { id, sessionId: session.id, workspaceId: session.workspaceId };
-          register({ id, kind: "client", workspaceId: session.workspaceId, sessionId: session.id, send: (d) => ws.send(d), alive: true, lastPongAt: Date.now() });
+          register({
+            id,
+            kind: "client",
+            workspaceId: session.workspaceId,
+            sessionId: session.id,
+            send: (d) => ws.send(d),
+            alive: true,
+            lastPongAt: Date.now(),
+          });
           ws.send({ type: "ready", session_id: session.id, protocol: session.protocol, status: session.status });
           return ctx;
         }
@@ -744,7 +799,15 @@ const app = new Elysia()
           return null;
         }
         const ctx = { id, userId, workspaceId };
-        register({ id, kind: "attendant", workspaceId, userId, send: (d) => ws.send(d), alive: true, lastPongAt: Date.now() });
+        register({
+          id,
+          kind: "attendant",
+          workspaceId,
+          userId,
+          send: (d) => ws.send(d),
+          alive: true,
+          lastPongAt: Date.now(),
+        });
         emitPresence(workspaceId);
         drainQueuesForWorkspace(workspaceId).catch(() => {});
         ws.send({ type: "ready", user_id: userId });
