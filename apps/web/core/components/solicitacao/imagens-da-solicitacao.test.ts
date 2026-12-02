@@ -42,9 +42,9 @@ describe("buildImagensDaSolicitacao", () => {
   it("sem sistema, avisa na tela e não sobe nada", async () => {
     const { imagens, upload, onSemSistema } = montar("");
     await expect(imagens.uploadImagem("bloco", new File(["x"], "a.png"))).rejects.toThrow(
-      "Escolha o sistema antes de colar a imagem."
+      "Escolha o sistema antes de anexar imagem ou arquivo."
     );
-    expect(onSemSistema).toHaveBeenCalledWith("Escolha o sistema antes de colar a imagem.");
+    expect(onSemSistema).toHaveBeenCalledWith("Escolha o sistema antes de anexar imagem ou arquivo.");
     expect(upload).not.toHaveBeenCalled();
   });
 });

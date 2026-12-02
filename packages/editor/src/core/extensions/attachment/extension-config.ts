@@ -6,6 +6,7 @@ import { Node, mergeAttributes } from "@tiptap/core";
 import type { MarkdownSerializerState } from "@tiptap/pm/markdown";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { CORE_EXTENSIONS } from "@/constants/extension";
+import { parseLarguraDoVideo } from "@/helpers/largura-do-video";
 import { ATTACHMENT_ATTRIBUTES } from "./types";
 import type {
   AttachmentExtensionOptions,
@@ -23,7 +24,7 @@ declare module "@tiptap/core" {
   }
 }
 
-const NOVO_ANEXO: TAttachmentAttributes = { id: null, src: null, name: null, size: null, mimetype: null };
+const NOVO_ANEXO: TAttachmentAttributes = { id: null, src: null, name: null, size: null, mimetype: null, width: null };
 
 /** O tamanho volta do HTML como texto; o bloco trabalha com número. */
 const parseSize = (element: HTMLElement) => {
@@ -46,6 +47,10 @@ export const AttachmentExtensionConfig: AttachmentExtensionType = Node.create<
       [ATTACHMENT_ATTRIBUTES.NAME]: { default: NOVO_ANEXO.name },
       [ATTACHMENT_ATTRIBUTES.SIZE]: { default: NOVO_ANEXO.size, parseHTML: parseSize },
       [ATTACHMENT_ATTRIBUTES.MIME_TYPE]: { default: NOVO_ANEXO.mimetype },
+      [ATTACHMENT_ATTRIBUTES.WIDTH]: {
+        default: NOVO_ANEXO.width,
+        parseHTML: (element: HTMLElement) => parseLarguraDoVideo(element.getAttribute(ATTACHMENT_ATTRIBUTES.WIDTH)),
+      },
     };
   },
 

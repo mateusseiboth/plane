@@ -12,6 +12,7 @@ import { cn, convertBytesToSize } from "@plane/utils";
 import { ATTACHMENT_VIEW, getFileSizeLimit, resolveAttachmentView } from "@/helpers/file-kind";
 import type { AttachmentView } from "@/helpers/file-kind";
 import type { AttachmentExtensionType, TAttachmentAttributes } from "../types";
+import { VideoDoAnexo } from "@/extensions/attachment/components/video-do-anexo";
 
 export type AttachmentNodeViewProps = Omit<NodeViewProps, "extension" | "updateAttributes"> & {
   extension: AttachmentExtensionType;
@@ -35,22 +36,17 @@ function useAssetUrl(src: string | null, getUrl: (path: string) => Promise<strin
   return url;
 }
 
-type PreviewProps = { name: string; sourceUrl?: string };
+type PreviewProps = {
+  name: string;
+  sourceUrl?: string;
+  largura: number | null;
+  isEditable: boolean;
+  onResize: (largura: number) => void;
+};
 
 const PREVIEW_BY_VIEW: Record<AttachmentView, (props: PreviewProps) => ReactNode> = {
-  [ATTACHMENT_VIEW.VIDEO]: ({ name, sourceUrl }) =>
-    sourceUrl ? (
-      <video
-        controls
-        preload="metadata"
-        src={sourceUrl}
-        aria-label={name}
-        className="max-h-[480px] w-full rounded-sm bg-black"
-      >
-        {/* Vídeo enviado pelo usuário não traz legenda; a faixa vazia mantém o player acessível. */}
-        <track kind="captions" />
-      </video>
-    ) : null,
+  [ATTACHMENT_VIEW.VIDEO]: ({ sourceUrl, ...props }) =>
+    sourceUrl ? <VideoDoAnexo sourceUrl={sourceUrl} {...props} /> : null,
   [ATTACHMENT_VIEW.FILE]: () => null,
 };
 
@@ -58,7 +54,7 @@ const BYTES_POR_MB = 1024 * 1024;
 
 export function AttachmentNodeView(props: AttachmentNodeViewProps) {
   const { editor, extension, node, selected, updateAttributes } = props;
-  const { id, src, name, size, mimetype } = node.attrs;
+  const { id, src, name, size, mimetype, width } = node.attrs;
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -104,7 +100,15 @@ export function AttachmentNodeView(props: AttachmentNodeViewProps) {
   }, [extension, id, src, uploadFile]);
 
   const podeEnviar = editor.isEditable && !!extension.options.upload;
-  const preview = src ? PREVIEW_BY_VIEW[resolveAttachmentView(mimetype)]({ name: nome, sourceUrl }) : null;
+  const preview = src
+    ? PREVIEW_BY_VIEW[resolveAttachmentView(mimetype)]({
+        name: nome,
+        sourceUrl,
+        largura: width,
+        isEditable: editor.isEditable,
+        onResize: (largura) => updateAttributes({ width: largura }),
+      })
+    : null;
 
   return (
     <NodeViewWrapper>

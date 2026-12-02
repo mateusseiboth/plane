@@ -14,6 +14,8 @@ export const ATTACHMENT_ATTRIBUTES = {
   NAME: "name",
   SIZE: "size",
   MIME_TYPE: "mimetype",
+  /** Largura do vídeo em px, ajustada por quem edita; a altura segue a proporção. */
+  WIDTH: "width",
 } as const;
 
 export type TAttachmentAttributes = {
@@ -23,6 +25,7 @@ export type TAttachmentAttributes = {
   name: string | null;
   size: number | null;
   mimetype: string | null;
+  width: number | null;
 };
 
 export type InsertAttachmentComponentProps = {

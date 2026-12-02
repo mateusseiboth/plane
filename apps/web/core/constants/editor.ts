@@ -25,6 +25,7 @@ import {
   List,
   ListOrdered,
   ListTodo,
+  Paperclip,
   Strikethrough,
   Table,
   TextQuote,
@@ -174,9 +175,19 @@ export const IMAGE_ITEM = {
   extraProps: {},
 } as ToolbarMenuItem<"image">;
 
-const COMPLEX_ITEMS: ToolbarMenuItem<"table" | "image">[] = [
+export const ATTACHMENT_ITEM = {
+  itemKey: "attachment",
+  renderKey: "attachment",
+  name: "Arquivo",
+  icon: Paperclip,
+  editors: ["lite"],
+  extraProps: {},
+} as ToolbarMenuItem<"attachment">;
+
+const COMPLEX_ITEMS: ToolbarMenuItem<"table" | "image" | "attachment">[] = [
   { itemKey: "table", renderKey: "table", name: "Tabela", icon: Table, editors: ["document"] },
   IMAGE_ITEM,
+  ATTACHMENT_ITEM,
 ];
 
 export const TOOLBAR_ITEMS: {

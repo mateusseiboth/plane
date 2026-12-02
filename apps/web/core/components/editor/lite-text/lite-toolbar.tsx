@@ -5,10 +5,10 @@
  */
 
 import React from "react";
-import { ArrowUp, Paperclip } from "lucide-react";
+import { ArrowUp, Image, Paperclip } from "lucide-react";
 // constants
 import type { ToolbarMenuItem } from "@/constants/editor";
-import { IMAGE_ITEM } from "@/constants/editor";
+import { ATTACHMENT_ITEM, IMAGE_ITEM } from "@/constants/editor";
 
 type LiteToolbarProps = {
   onSubmit: (e: React.KeyboardEvent<HTMLDivElement> | React.MouseEvent<HTMLButtonElement>) => void;
@@ -23,6 +23,15 @@ export function LiteToolbar({ onSubmit, isSubmitting, isEmpty, executeCommand }:
       <button
         onClick={() => executeCommand(IMAGE_ITEM)}
         type="button"
+        aria-label="Imagem"
+        className="p-1 text-tertiary transition-colors hover:text-secondary"
+      >
+        <Image className="size-3" />
+      </button>
+      <button
+        onClick={() => executeCommand(ATTACHMENT_ITEM)}
+        type="button"
+        aria-label="Arquivo"
         className="p-1 text-tertiary transition-colors hover:text-secondary"
       >
         <Paperclip className="size-3" />
