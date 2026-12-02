@@ -16,7 +16,8 @@
 
 import prisma from "@db";
 import { AUDIT_ACTIONS, AUDIT_ENTITIES, recordAudit } from "@utils/audit";
-import { acompanharSolicitacao, markAtendidaPorQuemPediu } from "@utils/atendimento-da-solicitacao";
+import { markAtendidaPorQuemPediu } from "@utils/atendimento-da-solicitacao";
+import { onEtapaDoChamadoAlterada } from "@utils/etapa-do-chamado";
 import type { HttpError } from "@utils/field-error";
 import { notifyInteracaoDoCliente } from "@utils/notifications";
 import { publishRealtime } from "@utils/realtime";
@@ -204,7 +205,7 @@ async function moveChamado(chamado: Chamado, destino: EstadoDoProjeto, comentari
       },
     });
   });
-  await acompanharSolicitacao({
+  await onEtapaDoChamadoAlterada({
     issueId: chamado.id,
     grupo: destino.group,
     autorId: null,

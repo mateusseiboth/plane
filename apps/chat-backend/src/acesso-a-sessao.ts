@@ -38,17 +38,26 @@ export async function isClienteDaSessao(sessionId: string, token: unknown): Prom
   return claims?.sessionId === sessionId;
 }
 
+/**
+ * A pessoa ainda enxerga a conversa, pela regra da lista? É o que decide se o
+ * socket dela pode abrir a conversa e se continua ligado a ela depois de uma
+ * transferência.
+ */
+export async function isSessaoVisivelPara(userId: string, sessao: SessaoDoAcesso): Promise<boolean> {
+  const [verTodas, verFila] = await Promise.all([
+    hasChatAction(sessao.workspaceId, userId, CHAT_ACTION.VER_TODAS),
+    hasChatAction(sessao.workspaceId, userId, CHAT_ACTION.VER_FILA),
+  ]);
+  return isSessaoVisivel({ userId, verTodas, verFila }, sessao);
+}
+
 export async function authorizeEquipeNaSessao(
   sessao: SessaoDoAcesso,
   headers: unknown
 ): Promise<AcessoDaEquipe | Negado> {
   const acesso = await authorizeChat(sessao.workspaceId, headers, CHAT_ACTION.ATENDER);
   if (isNegado(acesso)) return acesso;
-  const [verTodas, verFila] = await Promise.all([
-    hasChatAction(sessao.workspaceId, acesso.userId, CHAT_ACTION.VER_TODAS),
-    hasChatAction(sessao.workspaceId, acesso.userId, CHAT_ACTION.VER_FILA),
-  ]);
-  if (!isSessaoVisivel({ userId: acesso.userId, verTodas, verFila }, sessao)) return NAO_ENCONTRADO;
+  if (!(await isSessaoVisivelPara(acesso.userId, sessao))) return NAO_ENCONTRADO;
   return { papel: "attendant", userId: acesso.userId };
 }
 

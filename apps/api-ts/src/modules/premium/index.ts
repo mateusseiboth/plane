@@ -24,7 +24,7 @@ import { getWorkspaceOrFail, requireWorkspaceMember, getProjectOrFail } from "@u
 import { serializeIssue, serializeTimeLog, TIME_LOG_INCLUDE } from "@utils/serialize";
 import { inicioRecebido, vencimentoRecebido } from "@utils/prazo";
 import { sincronizarEtiquetas, sincronizarResponsaveis } from "@utils/vinculos-do-chamado";
-import { acompanharSolicitacao } from "@utils/atendimento-da-solicitacao";
+import { onEtapaDoChamadoAlterada } from "@utils/etapa-do-chamado";
 import { recordActivities } from "@utils/activity";
 import { buildInicioDaSolicitacao } from "@utils/intake";
 import { movimentacaoService } from "@modules/issue/movimentacao.service";
@@ -860,13 +860,13 @@ export const premiumModule = new Elysia()
         if (b.assignees !== undefined) await sincronizarResponsaveis(escopo, b.assignees);
         if (b.labels !== undefined) await sincronizarEtiquetas(escopo, b.labels);
         if (grupoNovo)
-          await acompanharSolicitacao({
+          await onEtapaDoChamadoAlterada({
             issueId,
             grupo: grupoNovo,
             autorId: user.id,
             workspaceId: ws.id,
             projectId: project_id,
-          }).catch((e) => console.error("[acompanharSolicitacao]", e));
+          }).catch((e) => console.error("[onEtapaDoChamadoAlterada]", e));
       }
 
       return { updated: result.count };

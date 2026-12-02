@@ -33,6 +33,8 @@ let workspaceUuid: string;
 let prefeitura: string;
 let camara: string;
 let projeto: string;
+let prefeito: string;
+let contador: string;
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -71,22 +73,34 @@ async function createEntidade(nome: string, tipo: number): Promise<string> {
   return id;
 }
 
+async function createTipoDeContato(nome: string): Promise<string> {
+  const id = crypto.randomUUID();
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO entity_contact_types (id, created_at, updated_at, workspace_id, name) VALUES ($1::uuid, now(), now(), $2::uuid, $3)`,
+    id,
+    workspaceUuid,
+    nome
+  );
+  return id;
+}
+
 async function createContato(
   entityId: string,
   phone: string | null,
-  extra: { ativo?: boolean; recebe?: boolean; projeto?: string } = {}
+  extra: { ativo?: boolean; recebe?: boolean; projeto?: string; tipo?: string } = {}
 ): Promise<string> {
   const id = crypto.randomUUID();
   await prisma.$executeRawUnsafe(
-    `INSERT INTO entity_contacts (id, created_at, updated_at, workspace_id, entity_id, name, phone, is_active, receive_messages)
-     VALUES ($1::uuid, now(), now(), $2::uuid, $3::uuid, $4, $5, $6, $7)`,
+    `INSERT INTO entity_contacts (id, created_at, updated_at, workspace_id, entity_id, name, phone, is_active, receive_messages, type_id)
+     VALUES ($1::uuid, now(), now(), $2::uuid, $3::uuid, $4, $5, $6, $7, $8::uuid)`,
     id,
     workspaceUuid,
     entityId,
     `Responsável ${phone ?? "sem telefone"}`,
     phone,
     extra.ativo ?? true,
-    extra.recebe ?? true
+    extra.recebe ?? true,
+    extra.tipo ?? null
   );
   if (extra.projeto) {
     await prisma.$executeRawUnsafe(
@@ -149,9 +163,12 @@ beforeAll(async () => {
     workspaceUuid
   );
 
-  await createContato(prefeitura, "(67) 9999-0001", { projeto });
+  prefeito = await createTipoDeContato("Prefeito");
+  contador = await createTipoDeContato("Contador");
+  await createTipoDeContato("Técnico T.I.");
+  await createContato(prefeitura, "(67) 9999-0001", { projeto, tipo: prefeito });
   await createContato(prefeitura, "5567999990001"); // mesmo número com nono dígito
-  await createContato(prefeitura, "(67) 3321-0000");
+  await createContato(prefeitura, "(67) 3321-0000", { tipo: contador });
   await createContato(prefeitura, null);
   await createContato(prefeitura, "67999990009", { ativo: false });
   await createContato(prefeitura, "67999990008", { recebe: false });
@@ -225,6 +242,11 @@ describe("prévia", () => {
     expect((await call("POST", "/previa/", { entity_type: 1 })).body.total).toBe(1);
     expect((await call("POST", "/previa/", { entity_id: prefeitura })).body.total).toBe(2);
     expect((await call("POST", "/previa/", { project_id: projeto })).body.total).toBe(2);
+  });
+
+  it("filtra por um ou mais tipos de contato", async () => {
+    expect((await call("POST", "/previa/", { contact_type_ids: [prefeito] })).body.total).toBe(1);
+    expect((await call("POST", "/previa/", { contact_type_ids: [prefeito, contador] })).body.total).toBe(2);
   });
 
   it("filtro inválido volta no campo", async () => {

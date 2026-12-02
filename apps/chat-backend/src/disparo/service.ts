@@ -59,6 +59,7 @@ const serializeFiltros = (f: FiltrosDoDisparo) => ({
   entity_type: f.entityType,
   entity_id: f.entityId,
   project_id: f.projectId,
+  contact_type_ids: f.contactTypeIds,
 });
 
 const serializeResumo = (r: ReturnType<typeof summarizeItens>) => ({

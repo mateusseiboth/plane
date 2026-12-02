@@ -51,6 +51,8 @@ model ChatSession {
   clientBrowserId    String?       @map("client_browser_id")
   clientName         String?       @map("client_name")
   clientPhone        String?       @map("client_phone")
+  // E-mail informado no pré-chat do site (WhatsApp não tem).
+  clientEmail        String?       @map("client_email")
   status             String        @default("bot") // "bot" | "queued" | "active" | "closed"
   queueId            String?       @map("queue_id") @db.Uuid
   assignedAttendantId String?      @map("assigned_attendant_id")

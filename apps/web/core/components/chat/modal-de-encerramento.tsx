@@ -27,6 +27,7 @@ type Props = {
     protocol: string;
     client_name?: string | null;
     client_phone?: string | null;
+    client_email?: string | null;
     project_id?: string | null;
     project_name?: string | null;
     project_identifier?: string | null;
@@ -83,7 +84,8 @@ export function ModalDeEncerramento({
   const { entities } = useEntities(workspaceSlug);
   const { motivos } = useChatMotivos(apiUrl, workspaceSlug);
   const { modulos } = useModulosDoSistema(workspaceSlug, projeto || sessao.project_id);
-  const [busca, setBusca] = useState("");
+  // Já busca pelo e-mail que o cliente informou: se ele tem cadastro, aparece para vincular.
+  const [busca, setBusca] = useState(sessao.client_email ?? "");
   const [contatoId, setContatoId] = useState(sessao.entity_contact_id ?? "");
   const [contatoEscolhido, setContatoEscolhido] = useState<TEntityContact | null>(null);
   const [cadastroAberto, setCadastroAberto] = useState(false);
@@ -321,6 +323,7 @@ export function ModalDeEncerramento({
         entityId={sessao.contact_entity_id ?? null}
         nomeInicial={sessao.client_name ?? ""}
         telefoneInicial={sessao.client_phone ?? ""}
+        emailInicial={sessao.client_email ?? ""}
         onSaved={selecionar}
       />
     </>

@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 import prisma from "@db";
 import { resolveAttendant, signClientToken, verifyClientToken, signWsTicket, verifyWsTicket } from "@/auth";
 import { nextProtocol } from "@/protocol";
+import { parseContatoDoPrechat } from "@/prechat";
 import { handleInboundClient, startNativeSession } from "@/bot/engine";
 import { EncerramentoError, closeWithEncerramento } from "@/encerramento";
 import { CAUSA_DO_FIM } from "@/ciclo-de-vida/abandono";
@@ -26,13 +27,20 @@ import { nomeDoCliente } from "@/aviso-do-atendente";
 import { CHAT_ACTION, hasChatAction, listAtendentes } from "@/permissoes";
 import { applyVisaoDaAvaliacao, serializeSession } from "@/sessoes";
 import { authorizeChat, isNegado } from "@/acesso";
-import { SO_O_CLIENTE_AVALIA, authorizeSessaoPorId, authorizeTranscricao, isClienteDaSessao } from "@/acesso-a-sessao";
+import {
+  SO_O_CLIENTE_AVALIA,
+  authorizeSessaoPorId,
+  authorizeTranscricao,
+  isClienteDaSessao,
+  isSessaoVisivelPara,
+} from "@/acesso-a-sessao";
 import { buildAvisosDaTransferencia } from "@/transferencia";
 import { buildFiltroDaVisibilidade } from "@/visibilidade";
 import {
   register,
   unregister,
   attachSession,
+  detachUserFromSession,
   markPong,
   startHeartbeat,
   sendToSession,
@@ -51,6 +59,7 @@ import { startDisparoWorker } from "@/disparo/worker";
 import { parseChannelFilter } from "@/canais";
 import { atendenteModule } from "@/atendente/rotas";
 import { painelModule } from "@/painel/rotas";
+import { chamadoInternoModule } from "@/chamado-rotas";
 import { mergeClientInfo, parseClientInfo } from "@/atendente/client-info";
 import { SO_O_DONO_ESCREVE, isConversaDeOutroAtendente } from "@/atendente/escrita-regras";
 
@@ -90,6 +99,17 @@ const SEGUIMENTO_DO_CLIENTE: Record<string, (sessionId: string, texto: string) =
 };
 
 const SEM_PERMISSAO_PARA_ENCERRAR = "Você não tem permissão para encerrar atendimentos. Peça ao administrador.";
+
+/** Desliga da conversa transferida quem não a enxerga mais (ver src/visibilidade.ts). */
+async function detachQuemDeixouDeVer(
+  sessao: { id: string; workspaceId: string; status: string; assignedAttendantId: string | null },
+  userIds: Array<string | null>,
+  novoDonoId: string
+) {
+  const deixaram = [...new Set(userIds)].filter((u): u is string => !!u && u !== novoDonoId);
+  const visiveis = await Promise.all(deixaram.map((userId) => isSessaoVisivelPara(userId, sessao)));
+  deixaram.filter((_, i) => !visiveis[i]).forEach((userId) => detachUserFromSession(userId, sessao.id));
+}
 
 // ── WebSocket dispatch ──────────────────────────────────────────────────────────
 async function onWsMessage(
@@ -156,6 +176,16 @@ async function onWsMessage(
   if (!ctx.userId) return;
   const sessionId: string | undefined = msg.session_id ?? ctx.sessionId;
   if (type === "agent.open" && sessionId) {
+    // Só se liga à conversa quem a enxerga pela regra da lista: sem isso, quem
+    // transferiu (ou qualquer um com o id) seguia recebendo os eventos dela.
+    const sessao = await prisma.chatSession.findFirst({ where: { id: sessionId, workspaceId: ctx.workspaceId } });
+    if (!sessao || !(await isSessaoVisivelPara(ctx.userId, sessao)))
+      return reply({
+        type: "error",
+        action: "session.open",
+        session_id: sessionId,
+        detail: "Atendimento não encontrado.",
+      });
     attachSession(ctx.id, sessionId);
     return;
   }
@@ -343,6 +373,12 @@ const app = new Elysia()
         data: { clientInfo: mergeClientInfo(session.clientInfo, clientInfo) },
       });
     if (!session) {
+      // Conversa nova pede e-mail e telefone; a retomada já os tem.
+      const contato = parseContatoDoPrechat(b);
+      if (!contato.ok) {
+        set.status = 400;
+        return { detail: contato.errors[0]!.message, errors: contato.errors };
+      }
       // Resolve the chosen "system" → a Plane project (by id or identifier).
       const project = await resolveProject(b.workspace_id, b.project_id, b.system);
       const protocol = await nextProtocol();
@@ -352,6 +388,8 @@ const app = new Elysia()
           channel: "native",
           clientBrowserId: browserId,
           clientName: (b.name ? String(b.name).slice(0, 120) : null) || null,
+          clientEmail: contato.data.email,
+          clientPhone: contato.data.phone,
           projectId: project?.id ?? null,
           projectIdentifier: project?.identifier ?? null,
           projectName: project?.name ?? null,
@@ -632,6 +670,9 @@ const app = new Elysia()
       porUserId: acesso.userId,
       paraUserId: toUserId,
     }).forEach(({ userId, payload }) => sendToUser(userId, payload));
+    // Quem deixou de enxergar a conversa sai dela no socket: não recebe mais as
+    // mensagens nem os eventos (chamado aberto, encerramento) do novo dono.
+    await detachQuemDeixouDeVer(updated, [session.assignedAttendantId, acesso.userId], toUserId);
     sendToWorkspace(slug, { type: "session.activity", session_id: id });
     sendToSession(id, { type: "session.assigned", session_id: id, attendant_id: toUserId });
 
@@ -709,6 +750,7 @@ const app = new Elysia()
 
   // ── Painel de TV do atendimento (rota interna: quem chama é o api-ts) ──
   .use(painelModule)
+  .use(chamadoInternoModule)
 
   // ── WebSocket hub ──
   .ws("/ws", {

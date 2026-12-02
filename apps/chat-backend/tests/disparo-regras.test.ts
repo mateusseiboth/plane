@@ -95,14 +95,29 @@ describe("readFiltros", () => {
   const uuid = "0194f0c2-0000-7000-8000-000000000001";
 
   it("todos os filtros são opcionais", () => {
-    expect(readFiltros({})).toEqual({ ok: true, data: { entityType: null, entityId: null, projectId: null } });
+    expect(readFiltros({})).toEqual({
+      ok: true,
+      data: { entityType: null, entityId: null, projectId: null, contactTypeIds: [] },
+    });
   });
 
   it("lê tipo de entidade, entidade e sistema", () => {
     expect(readFiltros({ entity_type: "3", entity_id: uuid, project_id: uuid })).toEqual({
       ok: true,
-      data: { entityType: 3, entityId: uuid, projectId: uuid },
+      data: { entityType: 3, entityId: uuid, projectId: uuid, contactTypeIds: [] },
     });
+  });
+
+  it("lê mais de um tipo de contato, sem repetir", () => {
+    const outro = "0194f0c2-0000-7000-8000-000000000002";
+    const r = readFiltros({ contact_type_ids: [uuid, outro, uuid] });
+    expect(r.ok && r.data.contactTypeIds).toEqual([uuid, outro]);
+  });
+
+  it("tipo de contato inválido volta no campo", () => {
+    const r = readFiltros({ contact_type_ids: [uuid, "x"] });
+    expect(r.ok ? [] : r.errors).toEqual([{ path: "contact_type_ids", message: "Tipo de contato inválido." }]);
+    expect(readFiltros({ contact_type_ids: "x" }).ok).toBe(false);
   });
 
   it("recusa cada campo inválido no próprio caminho", () => {

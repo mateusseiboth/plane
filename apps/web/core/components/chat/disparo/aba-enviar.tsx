@@ -14,6 +14,7 @@ import { groupErrosPorCampo } from "@/components/chat/ligacoes/ligacao-helpers";
 import { FILTROS_VAZIOS, buildFiltrosDoEnvio, type EstadoDosFiltros } from "@/components/chat/disparo/disparo-helpers";
 import { BOTAO, ERRO_DO_CAMPO, ROTULO, toastErro, toastSucesso } from "@/components/chat/disparo/estilos";
 import { useDisparoApi, useMensagensDeDisparo, usePreviaDoEnvio } from "@/components/chat/disparo/use-disparo";
+import { SeletorDeTiposDeContato } from "@/components/chat/disparo/seletor-de-tipos-de-contato";
 import { useProject } from "@/hooks/store/use-project";
 import { useEntities } from "@/hooks/use-entities";
 import type { ErroDoDisparo } from "@/services/disparo.service";
@@ -126,6 +127,15 @@ export const AbaEnviar = observer(function AbaEnviar({ slug, apiUrl, mensagemId,
           searchable
         />
         {erros.project_id && <p className={ERRO_DO_CAMPO}>{erros.project_id}</p>}
+      </div>
+      <div>
+        <span className={ROTULO}>Tipos de contato</span>
+        <SeletorDeTiposDeContato
+          slug={slug}
+          value={filtros.contactTypeIds}
+          onChange={(ids) => update({ contactTypeIds: ids })}
+          error={erros.contact_type_ids}
+        />
       </div>
       <Previa slug={slug} apiUrl={apiUrl} filtros={filtros} />
       <button onClick={() => void onSend()} disabled={!mensagem || enviando} className={BOTAO}>

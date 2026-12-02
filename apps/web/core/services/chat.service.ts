@@ -17,6 +17,8 @@ export type ChatSession = {
   channel: string;
   client_name: string | null;
   client_phone: string | null;
+  /** Informado pelo cliente no pré-chat do site. */
+  client_email?: string | null;
   /** Histórico do chat (chat_contacts) — não é o cadastro do cliente. */
   contact_id?: string | null;
   contact_email?: string | null;

@@ -154,7 +154,13 @@ describe("cliente (widget nativo)", () => {
     const res = await fetch(`${CHAT_URL}/sessions/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ workspace_id: workspace, browser_id: crypto.randomUUID(), name: "Cliente Nativo" }),
+      body: JSON.stringify({
+        workspace_id: workspace,
+        browser_id: crypto.randomUUID(),
+        name: "Cliente Nativo",
+        email: "cliente@nativo.com.br",
+        phone: "67999990000",
+      }),
     });
     expect(res.ok).toBe(true);
     const created = (await res.json()) as { session: { id: string }; token: string };

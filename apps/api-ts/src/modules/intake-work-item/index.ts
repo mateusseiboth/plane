@@ -11,7 +11,7 @@ import { serializeIssue, ISSUE_INCLUDE, COMMENT_INCLUDE, serializeComment } from
 import { paginate } from "@utils/pagination";
 import { diffChange, recordActivities, type ActivityChange } from "@utils/activity";
 import { registrarVersaoDaDescricao, serializarVersao } from "@utils/versoes-da-descricao";
-import { acompanharSolicitacao } from "@utils/atendimento-da-solicitacao";
+import { onEtapaDoChamadoAlterada } from "@utils/etapa-do-chamado";
 import { EProjectAction, requireProjectAnyAction, requireRoleAction } from "@utils/permission-checks";
 import { isPriorityChange } from "@utils/prioridade";
 
@@ -194,13 +194,13 @@ export const intakeWorkItemModule = new Elysia({ prefix: "/workspaces/:slug/proj
     if (newStateId !== undefined && before?.stateId !== newStateId) {
       const grupo = await prisma.state.findFirst({ where: { id: newStateId }, select: { group: true } });
       if (grupo)
-        await acompanharSolicitacao({
+        await onEtapaDoChamadoAlterada({
           issueId: issue_id,
           grupo: grupo.group,
           autorId: user.id,
           workspaceId: ws.id,
           projectId: project_id,
-        }).catch((e) => console.error("[acompanharSolicitacao]", e));
+        }).catch((e) => console.error("[onEtapaDoChamadoAlterada]", e));
     }
 
     return serializeIssue(updated);

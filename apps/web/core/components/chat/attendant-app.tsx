@@ -35,6 +35,7 @@ import { useUser } from "@/hooks/store/user";
 import { useMyWorkspaceActions } from "@/hooks/use-workflow-role";
 // components
 import { AppSidebarToggleButton } from "@/components/sidebar/sidebar-toggle-button";
+import { useLarguraDaLista } from "@/components/chat/atendente/use-largura-da-lista";
 // services
 import { ChatConfigPanel } from "@/components/chat/chat-config-panel";
 import { buildPermissoesDoAtendimento } from "@/components/chat/permissoes-do-atendimento";
@@ -406,6 +407,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
   const { data: currentUser } = useUser();
   const { joinedProjectIds, getProjectById } = useProject();
   const { sidebarCollapsed } = useAppTheme();
+  const larguraDaLista = useLarguraDaLista();
 
   // Mesma matriz de ações que o chat-backend consulta, uma por botão
   // (components/chat/permissoes-do-atendimento.ts).
@@ -986,9 +988,25 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
   }
 
   return (
-    <div className="flex h-full w-full overflow-hidden">
+    <div
+      className={`flex h-full w-full overflow-hidden ${larguraDaLista.arrastando ? "cursor-col-resize select-none" : ""}`}
+    >
       {/* ── Sidebar ────────────────────────────────────────────────────── */}
-      <aside className="flex w-72 shrink-0 flex-col border-r border-subtle bg-surface-1">
+      <aside
+        className="relative flex shrink-0 flex-col border-r border-subtle bg-surface-1"
+        // Largura que o atendente arrasta: só dá para expressar em estilo.
+        style={{ width: larguraDaLista.largura }}
+      >
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Arraste para ajustar a largura da lista"
+          title="Arraste para ajustar a largura"
+          onPointerDown={larguraDaLista.onPointerDown}
+          className={`absolute top-0 -right-1 z-10 h-full w-2 cursor-col-resize transition-colors hover:bg-accent-primary/30 ${
+            larguraDaLista.arrastando ? "bg-accent-primary/40" : ""
+          }`}
+        />
         {/* Sidebar header */}
         <div className="flex items-center justify-between gap-2 border-b border-subtle px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -1577,6 +1595,12 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                 <div className="flex items-center gap-2 text-13">
                   <Phone className="h-3.5 w-3.5 shrink-0 text-success-primary" />
                   <span className="text-primary">{activeSession.client_phone}</span>
+                </div>
+              )}
+              {activeSession.client_email && (
+                <div className="flex items-center gap-2 text-13">
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-secondary" />
+                  <span className="truncate text-primary">{activeSession.client_email}</span>
                 </div>
               )}
               {!activeSession.client_phone && !activeSession.client_name && (
