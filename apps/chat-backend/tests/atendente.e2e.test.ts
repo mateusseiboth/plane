@@ -62,13 +62,16 @@ describe("enviar sem o nome do atendente", () => {
     atendente.send({ type: "agent.message", session_id: s.id, text: "Com nome" });
     const comNome = await zapi.waitFor((c) => c.action === "send-text" && String(c.body.message).endsWith("Com nome"));
     expect(comNome.body.message).toMatch(/^\*.+\*:\nCom nome$/);
-    atendente.send({ type: "agent.message", session_id: s.id, text: "Sem nome", without_sender_name: true });
-    const semNome = await zapi.waitFor((c) => c.action === "send-text" && String(c.body.message).endsWith("Sem nome"));
-    expect(semNome.body.message).toBe("Sem nome");
-    const gravada = await waitUntil(() =>
-      prisma.chatMessage.findFirst({ where: { sessionId: s.id, text: "Sem nome" } })
+    // O atendente não pode esconder o nome: o pedido de enviar sem ele é ignorado.
+    atendente.send({ type: "agent.message", session_id: s.id, text: "Pediu sem nome", without_sender_name: true });
+    const pediuSemNome = await zapi.waitFor(
+      (c) => c.action === "send-text" && String(c.body.message).endsWith("Pediu sem nome")
     );
-    expect(gravada?.withoutSenderName).toBe(true);
+    expect(pediuSemNome.body.message).toMatch(/^\*.+\*:\nPediu sem nome$/);
+    const gravada = await waitUntil(() =>
+      prisma.chatMessage.findFirst({ where: { sessionId: s.id, text: "Pediu sem nome" } })
+    );
+    expect(gravada?.withoutSenderName).toBe(false);
   });
 });
 

@@ -241,7 +241,8 @@ export const isJSONContentEmpty = (content: JSONContent | undefined): boolean =>
       content.type !== "hardBreak" &&
       content.type !== "image" &&
       content.type !== "mention-component" &&
-      content.type !== "image-component"
+      content.type !== "image-component" &&
+      content.type !== "attachmentComponent"
     );
   }
 
@@ -278,8 +279,8 @@ export const isCommentEmpty = (comment: Content | undefined): boolean => {
     return (
       comment.trim() === "" ||
       comment === "<p></p>" ||
-      // O banco anexado pelo "/banco" é conteúdo, como imagem e menção.
-      isEmptyHtmlString(comment, ["img", "mention-component", "image-component", "banco-anexo"])
+      // O banco anexado pelo "/banco" e o arquivo anexado são conteúdo, como imagem e menção.
+      isEmptyHtmlString(comment, ["img", "mention-component", "image-component", "banco-anexo", "attachment-component"])
     );
   }
 

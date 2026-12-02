@@ -10,6 +10,7 @@ import { EditorWrapper } from "@/components/editors/editor-wrapper";
 // extensions
 import { EnterKeyExtension } from "@/extensions";
 import { SlashCommands } from "@/extensions/slash-commands/root";
+import { LiteTextEditorAdditionalExtensions } from "@/plane-editor/extensions/lite-text-extensions";
 // types
 import type { EditorRefApi, ILiteTextEditorProps } from "@/types";
 
@@ -20,11 +21,19 @@ function LiteTextEditor(props: ILiteTextEditorProps) {
     flaggedExtensions,
     editable,
     extensions: externalExtensions = [],
+    fileHandler,
     slashCommandAdditionalOptions,
   } = props;
 
   const extensions = useMemo(() => {
-    const resolvedExtensions = [...externalExtensions];
+    const resolvedExtensions = [
+      ...externalExtensions,
+      ...LiteTextEditorAdditionalExtensions({
+        disabledExtensions: disabledExtensions ?? [],
+        fileHandler,
+        isEditable: editable,
+      }),
+    ];
 
     // O comentário não tem "/" de formatação: ele aparece só para os itens a mais.
     if (editable && slashCommandAdditionalOptions?.length) {
@@ -46,6 +55,7 @@ function LiteTextEditor(props: ILiteTextEditorProps) {
   }, [
     externalExtensions,
     disabledExtensions,
+    fileHandler,
     flaggedExtensions,
     editable,
     slashCommandAdditionalOptions,

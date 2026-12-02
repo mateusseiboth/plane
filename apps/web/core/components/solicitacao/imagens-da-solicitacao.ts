@@ -1,5 +1,5 @@
 /**
- * Imagem colada (Ctrl+V) no modal de solicitação: sobe como arquivo do sistema
+ * Imagem ou arquivo (vídeo, PDF) colado, solto ou escolhido no modal de solicitação: sobe como arquivo do sistema
  * escolhido, igual ao modal de chamado; o vínculo com o chamado vem depois de
  * criado.
  *
@@ -10,7 +10,7 @@
 import { EFileAssetType } from "@plane/types";
 import type { IEditorAssetStore } from "@/store/editor/asset.store";
 
-export const ESCOLHA_O_SISTEMA_ANTES = "Escolha o sistema antes de colar a imagem.";
+export const ESCOLHA_O_SISTEMA_ANTES = "Escolha o sistema antes de anexar imagem ou arquivo.";
 
 type TDependencias = {
   workspaceSlug: string;

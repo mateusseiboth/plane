@@ -11,7 +11,7 @@ import { TIPO_CHAVE, parseChave } from "@/atendente/chave";
 import { AtendenteError, AtendimentoNaoEncontradoError, CamposInvalidosError, requireValid } from "@/atendente/errors";
 import { findEntidadeDoEspaco, type EntidadeDoEspaco } from "@/atendente/plane.dao";
 import { findProjetoDoEspaco, type ProjetoDoEspaco } from "@/ligacoes/ligacoes.dao";
-import { asCorpo, erro, type CampoComErro } from "@/ligacoes/payload";
+import { erro, type CampoComErro } from "@/ligacoes/payload";
 import { serializeMessage } from "@/messages";
 import { deliverOutbound } from "@/outbound";
 import { findResponsavelPorId, type Responsavel } from "@/responsaveis";
@@ -39,7 +39,6 @@ export async function sendChave(slug: string, id: string, userId: string, body: 
     type: TIPO_CHAVE,
     text: chave,
     senderUserId: userId,
-    withoutSenderName: asCorpo(body).without_sender_name === true,
   });
   return serializeMessage(mensagem, { full: true });
 }

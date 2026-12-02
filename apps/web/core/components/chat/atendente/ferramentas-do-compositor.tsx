@@ -21,30 +21,20 @@ const BOTAO = "rounded-lg p-2 text-secondary transition-colors hover:bg-layer-2 
 type Props = {
   slug: string;
   apiUrl: string;
-  /** Enviar sem o nome do atendente. */
-  semNome: boolean;
-  onSemNomeChange: (valor: boolean) => void;
   /** Frase escolhida: o compositor a coloca no rascunho. */
   onFrase: (texto: string) => void;
 };
 
 /**
- * Ferramentas ao lado do campo de mensagem: frases prontas e "sem meu nome".
- * Legado: `popChatAtendimento.php` (frases e "enviar somente a mensagem"). O
- * envio de chave de acesso remoto saiu da tela a pedido do dono; a rota
- * continua no chat-backend.
+ * Ferramentas ao lado do campo de mensagem: frases prontas.
+ * Legado: `popChatAtendimento.php`. O envio de chave de acesso remoto e o
+ * "enviar sem o meu nome" saíram da tela a pedido do dono: a mensagem do
+ * atendente sempre leva o nome (o chat-backend ignora o pedido).
  */
-export function FerramentasDoCompositor({ slug, apiUrl, semNome, onSemNomeChange, onFrase }: Props) {
+export function FerramentasDoCompositor({ slug, apiUrl, onFrase }: Props) {
   return (
     <div className="flex items-center gap-0.5">
       <MenuDeFrases slug={slug} apiUrl={apiUrl} onFrase={onFrase} />
-      <label
-        className="flex cursor-pointer items-center gap-1 px-1 text-11 whitespace-nowrap text-secondary"
-        title="Envia só a mensagem, sem o seu nome."
-      >
-        <input type="checkbox" checked={semNome} onChange={(e) => onSemNomeChange(e.target.checked)} />
-        Sem meu nome
-      </label>
     </div>
   );
 }

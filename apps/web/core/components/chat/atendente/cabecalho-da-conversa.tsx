@@ -243,12 +243,12 @@ export function CabecalhoDaConversa(props: Props) {
   const sistema = sessao.project_identifier || sessao.project_name;
 
   return (
-    <header ref={ref} className="flex items-center gap-3 border-b border-subtle bg-surface-1 px-4 py-3">
+    <header ref={ref} className="flex items-center gap-3 border-b border-subtle bg-surface-1 px-5 py-3.5">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <SessionAvatar name={sessao.client_name} phone={sessao.client_phone} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="text-sm min-w-0 truncate font-semibold text-primary" title={nome}>
+            <span className="text-15 min-w-0 truncate font-semibold text-primary" title={nome}>
               {nome}
             </span>
             {sessao.channel === "whatsapp" && (

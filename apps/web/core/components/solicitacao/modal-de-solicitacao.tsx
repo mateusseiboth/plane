@@ -60,13 +60,6 @@ type Props = {
 
 const ROTULO = "mb-1 block text-12 font-medium text-secondary";
 
-/**
- * Sem chamado ainda não há onde guardar arquivo: imagem e anexo ficam de fora do
- * complemento. Na conversa, os arquivos vão anexados pelo servidor.
- */
-/** Anexo de arquivo fica para o chamado; imagem colada entra pelo editor. */
-const EXTENSOES_SEM_ARQUIVO = ["attachment"] as const;
-
 function ErroDoCampoDaTela({ mensagem }: { mensagem?: string }) {
   if (!mensagem) return null;
   return <span className="mt-1 block text-11 text-danger-primary">{mensagem}</span>;
@@ -247,7 +240,6 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
               workspaceId={currentWorkspace?.id ?? ""}
               projectId={formulario.projectId || undefined}
               dragDropEnabled={false}
-              disabledExtensions={[...EXTENSOES_SEM_ARQUIVO]}
               onChange={(_json: object, html: string) => change({ complementoHtml: html })}
               placeholder={
                 isDescricaoObrigatoria

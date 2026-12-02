@@ -209,8 +209,7 @@ async function onWsMessage(
       mediaMime: msg.media_mime ?? null,
       mediaName: msg.media_name ?? null,
       replyToId: msg.reply_to_id ?? null,
-      // "Enviar sem o nome" (src/atendente/whatsapp-texto.ts): desligado por padrão.
-      withoutSenderName: msg.without_sender_name === true,
+      // O atendente não escolhe enviar sem o nome: a mensagem sempre o leva.
     });
     return;
   }
