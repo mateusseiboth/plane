@@ -9,7 +9,7 @@ import { Download, Paperclip } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn, convertBytesToSize } from "@plane/utils";
-import { ATTACHMENT_VIEW, resolveAttachmentView } from "@/helpers/file-kind";
+import { ATTACHMENT_VIEW, getFileSizeLimit, resolveAttachmentView } from "@/helpers/file-kind";
 import type { AttachmentView } from "@/helpers/file-kind";
 import type { AttachmentExtensionType, TAttachmentAttributes } from "../types";
 
@@ -70,7 +70,7 @@ export function AttachmentNodeView(props: AttachmentNodeViewProps) {
     async (file: File) => {
       const upload = extension.options.upload;
       if (!upload || !id) return;
-      const limite = extension.storage.maxFileSize;
+      const limite = getFileSizeLimit(file, extension.storage.maxFileSize);
       if (limite && file.size > limite) {
         setErro(`O arquivo passa do limite de ${Math.round(limite / BYTES_POR_MB)} MB.`);
         return;

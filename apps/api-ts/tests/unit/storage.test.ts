@@ -3,13 +3,13 @@
  * tudo vai para o disco local; com S3 inválido as leituras precisam CAIR DE VOLTA
  * para o disco, senão anexos enviados antes de ligar o S3 somem da interface.
  */
-import {afterAll, beforeAll, describe, expect, it} from "bun:test";
-import {existsSync} from "fs";
-import {rm} from "fs/promises";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { existsSync } from "fs";
+import { rm } from "fs/promises";
 import path from "path";
 import prisma from "@db";
-import {cleanDb} from "@tests/helpers/setup";
-import {copyAsset, deleteAsset, invalidateStorageCache, saveAsset, serveAsset} from "@utils/storage";
+import { cleanDb } from "@tests/helpers/setup";
+import { copyAsset, deleteAsset, invalidateStorageCache, saveAsset, serveAsset } from "@utils/storage";
 
 // A raiz é fixada pelo preload (tests/helpers/setup.ts), antes de qualquer
 // import de @utils/storage, para não depender da ordem dos arquivos de teste.
@@ -25,13 +25,13 @@ describe("storage em disco local", () => {
 
   afterAll(async () => {
     invalidateStorageCache();
-    await rm(path.join(MEDIA_ROOT, SCOPE), {recursive: true, force: true});
+    await rm(path.join(MEDIA_ROOT, SCOPE), { recursive: true, force: true });
     await cleanDb();
   });
 
   it("apaga de vez (exclusão definitiva da LGPD) e não reclama do que já não existe", async () => {
     const k = key("curriculo.pdf");
-    await saveAsset(k, new Blob(["%PDF-1.7"], {type: "application/pdf"}));
+    await saveAsset(k, new Blob(["%PDF-1.7"], { type: "application/pdf" }));
     await deleteAsset(k);
     expect(existsSync(path.join(MEDIA_ROOT, k))).toBe(false);
     expect(await serveAsset(k)).toBeNull();
@@ -40,13 +40,13 @@ describe("storage em disco local", () => {
 
   it("grava criando os diretórios intermediários", async () => {
     const k = key("nota.txt");
-    await saveAsset(k, new Blob(["conteúdo"], {type: "text/plain"}));
+    await saveAsset(k, new Blob(["conteúdo"], { type: "text/plain" }));
     expect(existsSync(path.join(MEDIA_ROOT, k))).toBe(true);
   });
 
   it("serve o arquivo com o mime informado e cache longo", async () => {
     const k = key("relatorio.pdf");
-    await saveAsset(k, new Blob(["%PDF-1.4"], {type: "application/pdf"}));
+    await saveAsset(k, new Blob(["%PDF-1.4"], { type: "application/pdf" }));
     const res = await serveAsset(k, "application/pdf");
     expect(res).not.toBeNull();
     expect(res!.headers.get("Content-Type")).toBe("application/pdf");
@@ -59,6 +59,15 @@ describe("storage em disco local", () => {
     await saveAsset(k, new Blob(["\x00\x01"]));
     const res = await serveAsset(k);
     expect(res!.headers.get("Content-Type")).toBe("application/octet-stream");
+  });
+
+  it("entrega só o pedaço pedido do vídeo (206), para o player poder avançar", async () => {
+    const k = key("gravacao.mp4");
+    await saveAsset(k, new Blob(["0123456789"], { type: "video/mp4" }));
+    const res = await serveAsset(k, "video/mp4", "bytes=2-5");
+    expect(res!.status).toBe(206);
+    expect(res!.headers.get("Content-Range")).toBe("bytes 2-5/10");
+    expect(await res!.text()).toBe("2345");
   });
 
   it("devolve null para chave inexistente", async () => {
@@ -119,7 +128,7 @@ describe("storage com S3 configurado mas inalcançável", () => {
         instanceName: "Storage S3",
         instanceId: `storage2-${Date.now()}`,
         configurations: {
-          s3: {endpoint: "http://127.0.0.1:9", bucket: "b", access_key: "ak", secret_key: "sk"},
+          s3: { endpoint: "http://127.0.0.1:9", bucket: "b", access_key: "ak", secret_key: "sk" },
         },
       },
     });
@@ -142,7 +151,7 @@ describe("storage com S3 configurado mas inalcançável", () => {
         instanceName: "Storage S3",
         instanceId: `storage3-${Date.now()}`,
         configurations: {
-          s3: {endpoint: "http://127.0.0.1:9", bucket: "b", access_key: "ak", secret_key: "sk"},
+          s3: { endpoint: "http://127.0.0.1:9", bucket: "b", access_key: "ak", secret_key: "sk" },
         },
       },
     });
@@ -162,7 +171,7 @@ describe("storage com S3 configurado mas inalcançável", () => {
       data: {
         instanceName: "Storage parcial",
         instanceId: `storage4-${Date.now()}`,
-        configurations: {s3: {endpoint: "http://127.0.0.1:9", bucket: "b"}}, // sem chaves
+        configurations: { s3: { endpoint: "http://127.0.0.1:9", bucket: "b" } }, // sem chaves
       },
     });
     invalidateStorageCache();
