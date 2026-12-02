@@ -20,6 +20,7 @@ function RichTextEditor(props: IRichTextEditorProps) {
     bubbleMenuEnabled = true,
     disabledExtensions,
     dragDropEnabled,
+    editable,
     extensions: externalExtensions = [],
     fileHandler,
     flaggedExtensions,
@@ -40,6 +41,7 @@ function RichTextEditor(props: IRichTextEditorProps) {
         fileHandler,
         flaggedExtensions,
         extendedEditorProps,
+        isEditable: editable,
         slashCommandAdditionalOptions,
       }),
     ];
@@ -48,6 +50,7 @@ function RichTextEditor(props: IRichTextEditorProps) {
   }, [
     dragDropEnabled,
     disabledExtensions,
+    editable,
     externalExtensions,
     fileHandler,
     flaggedExtensions,
