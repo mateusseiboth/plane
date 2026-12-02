@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import * as dotenv from "dotenv";
 import { reactRouter } from "@react-router/dev/vite";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin, type ProxyOptions } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 dotenv.config({ path: path.resolve(__dirname, ".env") });
@@ -44,6 +44,39 @@ const copySdkDosWidgets = (): Plugin => {
   };
 };
 
+/**
+ * Demonstração local (branch demo/chat-visual): `DEMO_BACKEND=https://...` faz o
+ * servidor de desenvolvimento repassar a API e o chat para esse endereço, com o
+ * mesmo caminho que o nginx da instância usa. Abra por `http://chat-demo.localhost:<porta>`:
+ * em `localhost` puro o web liga o WebSocket direto na porta 8002.
+ */
+const DEMO_BACKEND = process.env.DEMO_BACKEND ?? "";
+const buildProxyDaDemo = (): Record<string, ProxyOptions> | undefined => {
+  if (!DEMO_BACKEND) return undefined;
+  const repasse: ProxyOptions = {
+    target: DEMO_BACKEND,
+    changeOrigin: true,
+    secure: true,
+    cookieDomainRewrite: "",
+    configure: (proxy) =>
+      proxy.on("proxyReq", (req) => {
+        req.setHeader("origin", DEMO_BACKEND);
+        req.setHeader("referer", `${DEMO_BACKEND}/`);
+      }),
+  };
+  // Stack local: o chat roda à parte (DEMO_CHAT_BACKEND) e sem o prefixo do nginx.
+  const chat = process.env.DEMO_CHAT_BACKEND;
+  const chatLocal = chat && {
+    "/chat-api": { ...repasse, target: chat, rewrite: (p: string) => p.replace(/^\/chat-api/, "") },
+    "/chat-ws": { ...repasse, target: chat, ws: true, rewrite: (p: string) => p.replace(/^\/chat-ws/, "/ws") },
+  };
+  return {
+    "/api": repasse,
+    "/auth": repasse,
+    ...(chatLocal || { "/chat-api": repasse, "/chat-ws": { ...repasse, ws: true } }),
+  };
+};
+
 export default defineConfig(() => ({
   define: {
     "process.env": JSON.stringify(viteEnv),
@@ -67,6 +100,8 @@ export default defineConfig(() => ({
   },
   server: {
     host: "127.0.0.1",
+    allowedHosts: [".localhost"],
+    proxy: buildProxyDaDemo(),
   },
   // No SSR-specific overrides needed; alias resolves to ESM build
 }));

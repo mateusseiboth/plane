@@ -42,8 +42,8 @@ import { ChatDashboard } from "@/components/chat/chat-dashboard";
 import { MenuDoGestor } from "@/components/chat/menu-do-gestor";
 import { BotaoDoDisparo } from "@/components/chat/disparo/botao-do-disparo";
 import { ChatService, chatApi, type ChatAttendant, type ChatMessage, type ChatSession } from "@/services/chat.service";
-import {ModalDeEncerramento, type DadosDoEncerramento} from "@/components/chat/modal-de-encerramento";
-import {FalhaDeEnvio} from "@/components/chat/acoes-da-conversa";
+import { ModalDeEncerramento, type DadosDoEncerramento } from "@/components/chat/modal-de-encerramento";
+import { FalhaDeEnvio } from "@/components/chat/acoes-da-conversa";
 import { FiltroDeCanal, MarcaDeLigacao } from "@/components/chat/ligacoes/filtro-de-canal";
 import { HistoricoDoCliente } from "@/components/chat/ligacoes/historico-do-cliente";
 import { isLigacao } from "@/components/chat/ligacoes/ligacao-helpers";
@@ -62,7 +62,16 @@ import { GerenciadorDeConversas } from "@/components/chat/atendente/gerenciador-
 import { PainelDoCadastro } from "@/components/chat/atendente/painel-do-cadastro";
 import { SessionAvatar } from "@/components/chat/atendente/avatar-da-sessao";
 import { CabecalhoDaConversa } from "@/components/chat/atendente/cabecalho-da-conversa";
-import { COR_DA_ESTRELA, COR_DE_LIDA, COR_DO_CONTADOR, FAIXA_DA_FILA, TOM_DO_BOTAO, findClasseDaBolha, findCorDoStatus, findRotuloDoStatus } from "@/components/chat/atendente/cores-do-atendimento";
+import {
+  COR_DA_ESTRELA,
+  COR_DE_LIDA,
+  COR_DO_CONTADOR,
+  FAIXA_DA_FILA,
+  TOM_DO_BOTAO,
+  findClasseDaBolha,
+  findCorDoStatus,
+  findRotuloDoStatus,
+} from "@/components/chat/atendente/cores-do-atendimento";
 import { IniciarPeloResponsavel } from "@/components/chat/atendente/whatsapp-do-responsavel";
 // Conexão e alertas são compartilhados com a presença global (fora desta tela).
 import { notifyDesktop, playAlert } from "@/components/chat/avisos-do-chat";
@@ -75,8 +84,12 @@ import {
 const chatService = new ChatService();
 
 const CONEXAO = {
-  conectado: {cor: "bg-success-primary", texto: "Em tempo real", ajuda: "Conectado: mensagens chegam na hora."},
-  conectando: {cor: "bg-warning-primary animate-pulse", texto: "Conectando", ajuda: "Estabelecendo a conexão em tempo real."},
+  conectado: { cor: "bg-success-primary", texto: "Em tempo real", ajuda: "Conectado: mensagens chegam na hora." },
+  conectando: {
+    cor: "bg-warning-primary animate-pulse",
+    texto: "Conectando",
+    ajuda: "Estabelecendo a conexão em tempo real.",
+  },
   reconectando: {
     cor: "bg-danger-primary animate-pulse",
     texto: "Reconectando",
@@ -85,8 +98,8 @@ const CONEXAO = {
 } as const;
 
 /** Bolinha de estado do canal em tempo real, ao lado do título da lista. */
-function IndicadorDeConexao({estado}: {estado: keyof typeof CONEXAO}) {
-  const {cor, texto, ajuda} = CONEXAO[estado];
+function IndicadorDeConexao({ estado }: { estado: keyof typeof CONEXAO }) {
+  const { cor, texto, ajuda } = CONEXAO[estado];
   return (
     <div
       className="flex shrink-0 items-center gap-2 border-t border-subtle bg-surface-1 px-4 py-2 text-11 text-secondary"
@@ -143,7 +156,10 @@ function NewChatModal({
   const [searching, setSearching] = useState(false);
 
   useEffect(() => {
-    if (!search.trim()) { setContacts([]); return; }
+    if (!search.trim()) {
+      setContacts([]);
+      return;
+    }
     setSearching(true);
     const t = setTimeout(() => {
       api
@@ -185,7 +201,7 @@ function NewChatModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="relative mx-4 w-full max-w-md rounded-2xl border border-subtle bg-surface-1 shadow-2xl"
+        className="shadow-2xl relative mx-4 w-full max-w-md rounded-2xl border border-subtle bg-surface-1"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal header */}
@@ -194,12 +210,12 @@ function NewChatModal({
             <h2 className="text-sm font-semibold text-primary">Novo atendimento</h2>
             <p className="mt-0.5 text-12 text-secondary">Busque um contato ou informe o número</p>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-secondary hover:bg-layer-2 transition-colors">
+          <button onClick={onClose} className="rounded-lg p-1.5 text-secondary transition-colors hover:bg-layer-2">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="p-5 flex flex-col gap-4">
+        <div className="flex flex-col gap-4 p-5">
           <IniciarPeloResponsavel slug={slug} apiUrl={api.base} mensagem={firstMessage} onCreated={onCreated} />
 
           {/* Search contacts */}
@@ -211,21 +227,21 @@ function NewChatModal({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Nome ou telefone..."
-                className="flex-1 bg-transparent text-sm text-primary outline-none placeholder:text-tertiary"
+                className="text-sm flex-1 bg-transparent text-primary outline-none placeholder:text-tertiary"
                 autoFocus
               />
               {searching && <Loader2 className="h-3.5 w-3.5 animate-spin text-tertiary" />}
             </div>
             {contacts.length > 0 && (
-              <div className="mt-1.5 max-h-48 overflow-y-auto rounded-lg border border-subtle bg-surface-1 shadow-lg">
+              <div className="shadow-lg mt-1.5 max-h-48 overflow-y-auto rounded-lg border border-subtle bg-surface-1">
                 {contacts.map((c) => (
                   <button
                     key={c.id}
                     onClick={() => !loading && startWithContact(c.id)}
                     disabled={loading}
-                    className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-layer-1 transition-colors border-b border-subtle last:border-b-0"
+                    className="flex w-full items-center gap-3 border-b border-subtle px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-layer-1"
                   >
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-primary text-sm font-semibold text-on-color">
+                    <div className="text-sm flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-primary font-semibold text-on-color">
                       {((c.name || c.phone || "?")[0] ?? "?").toUpperCase()}
                     </div>
                     <div className="min-w-0">
@@ -257,7 +273,7 @@ function NewChatModal({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Ex: 5511999999999"
-                className="flex-1 bg-transparent text-sm text-primary outline-none placeholder:text-tertiary"
+                className="text-sm flex-1 bg-transparent text-primary outline-none placeholder:text-tertiary"
               />
             </div>
             <p className="mt-1 text-11 text-tertiary">Código do país + DDD + número (sem espaços ou traços)</p>
@@ -271,7 +287,7 @@ function NewChatModal({
               onChange={(e) => setFirstMessage(e.target.value)}
               placeholder="Olá! Como posso ajudá-lo?"
               rows={2}
-              className="w-full resize-none rounded-lg border border-subtle bg-layer-2 px-3 py-2 text-sm text-primary outline-none placeholder:text-tertiary focus:border-accent-strong"
+              className="text-sm w-full resize-none rounded-lg border border-subtle bg-layer-2 px-3 py-2 text-primary outline-none placeholder:text-tertiary focus:border-accent-strong"
             />
           </div>
 
@@ -280,7 +296,7 @@ function NewChatModal({
             <button
               onClick={startWithPhone}
               disabled={loading}
-              className="flex items-center justify-center gap-2 rounded-xl bg-accent-primary px-4 py-2.5 text-sm font-medium text-on-color hover:bg-accent-primary-hover disabled:opacity-50 transition-colors"
+              className="text-sm flex items-center justify-center gap-2 rounded-xl bg-accent-primary px-4 py-2.5 font-medium text-on-color transition-colors hover:bg-accent-primary-hover disabled:opacity-50"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />}
               Iniciar chat no WhatsApp
@@ -334,7 +350,7 @@ function TransferModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="relative mx-4 w-full max-w-md rounded-2xl border border-subtle bg-surface-1 shadow-2xl"
+        className="shadow-2xl relative mx-4 w-full max-w-md rounded-2xl border border-subtle bg-surface-1"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-subtle px-5 py-4">
@@ -342,7 +358,7 @@ function TransferModal({
             <h2 className="text-sm font-semibold text-primary">Transferir atendimento</h2>
             <p className="mt-0.5 text-12 text-secondary">#{session.protocol} — escolha o atendente</p>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-secondary hover:bg-layer-2 transition-colors">
+          <button onClick={onClose} className="rounded-lg p-1.5 text-secondary transition-colors hover:bg-layer-2">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -362,14 +378,14 @@ function TransferModal({
                 key={a.user_id}
                 disabled={busy}
                 onClick={() => transfer(a.user_id)}
-                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-layer-1 transition-colors disabled:opacity-50"
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-layer-1 disabled:opacity-50"
               >
                 <div className="relative">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-primary text-sm font-semibold text-on-color">
+                  <div className="text-sm flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-primary font-semibold text-on-color">
                     {(a.name?.[0] ?? "?").toUpperCase()}
                   </div>
                   {a.online && (
-                    <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-subtle bg-success-primary" />
+                    <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-subtle bg-success-primary" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -555,9 +571,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
    * nunca tiveram marca de leitura: o título virava "(2261) Atendimento". O que
    * interessa é o que está em atendimento agora.
    */
-  const naoLidasAtivas = sessions
-    .filter((s) => s.status === "active")
-    .reduce((total, s) => total + (s.unread ?? 0), 0);
+  const naoLidasAtivas = sessions.filter((s) => s.status === "active").reduce((total, s) => total + (s.unread ?? 0), 0);
   useEffect(() => {
     const original = document.title.replace(/^\(\d+\)\s*/, "");
     document.title = naoLidasAtivas > 0 ? `(${naoLidasAtivas}) ${original}` : original;
@@ -631,9 +645,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               });
             } else if (msg.message.sender === "client") {
               setSessions((prev) =>
-                prev.map((s) =>
-                  s.id === msg.message.session_id ? { ...s, unread: (s.unread ?? 0) + 1 } : s
-                )
+                prev.map((s) => (s.id === msg.message.session_id ? { ...s, unread: (s.unread ?? 0) + 1 } : s))
               );
             }
             // Desktop notification for inbound client messages when the tab is
@@ -660,7 +672,8 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
           // atendente): some o que foi mostrado antes da resposta.
           if (msg.type === "error" && msg.action === "message.send") {
             setToast({ type: TOAST_TYPE.ERROR, title: "Mensagem não enviada", message: msg.detail });
-            if (msg.session_id === activeRef.current) setMessages((prev) => prev.filter((m) => !m.id.startsWith("temp-")));
+            if (msg.session_id === activeRef.current)
+              setMessages((prev) => prev.filter((m) => !m.id.startsWith("temp-")));
             return void refreshSessionsRef.current?.();
           }
 
@@ -674,7 +687,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
             return setMessages((prev) =>
               prev.map((m) =>
                 m.id === (msg.message?.id ?? msg.message_id)
-                  ? msg.message ?? { ...m, deleted_at: new Date().toISOString(), text: null }
+                  ? (msg.message ?? { ...m, deleted_at: new Date().toISOString(), text: null })
                   : m
               )
             );
@@ -714,9 +727,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
           ) {
             void refreshSessionsRef.current?.();
             if (msg.type === "session.closed" && msg.session_id === activeRef.current) {
-              setSessions((prev) =>
-                prev.map((s) => (s.id === msg.session_id ? { ...s, status: "closed" } : s))
-              );
+              setSessions((prev) => prev.map((s) => (s.id === msg.session_id ? { ...s, status: "closed" } : s)));
             }
             if (msg.type === "session.transferred") {
               playAlert();
@@ -880,7 +891,14 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
         : file.type.startsWith("audio/")
           ? "audio"
           : "file";
-    send({ type: "agent.message", session_id: activeId, media_key: r.media_key, media_mime: r.media_mime, media_name: r.media_name, media_type: t });
+    send({
+      type: "agent.message",
+      session_id: activeId,
+      media_key: r.media_key,
+      media_mime: r.media_mime,
+      media_name: r.media_name,
+      media_type: t,
+    });
   };
 
   const filteredSessions = useMemo(() => {
@@ -902,6 +920,9 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
     );
   }, [sessions, search, listFilter]);
 
+  const emAberto = sessions.filter((s) => s.status !== "closed").length;
+  const resumoDaCaixa = emAberto === 1 ? "1 em aberto" : `${emAberto} em aberto`;
+
   if (error)
     return (
       <div className="flex h-full items-center justify-center p-6">
@@ -914,7 +935,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
   if (!config)
     return (
-      <div className="flex h-full items-center justify-center gap-2 text-sm text-secondary">
+      <div className="text-sm flex h-full items-center justify-center gap-2 text-secondary">
         <span className="animate-spin">⟳</span> Carregando chat…
       </div>
     );
@@ -970,22 +991,27 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
   return (
     <div className="flex h-full w-full overflow-hidden">
       {/* ── Sidebar ────────────────────────────────────────────────────── */}
-      <aside className="flex w-72 shrink-0 flex-col border-r border-subtle bg-surface-1">
+      <aside className="flex w-80 shrink-0 flex-col border-r border-subtle bg-surface-1">
         {/* Sidebar header */}
-        <div className="flex items-center justify-between gap-2 border-b border-subtle px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             {sidebarCollapsed && (
               <div className="shrink-0">
                 <AppSidebarToggleButton />
               </div>
             )}
-            <MessageSquare className="h-4.5 w-4.5 shrink-0 text-primary" />
-            <span className="truncate text-sm font-semibold text-primary">Atendimentos</span>
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-subtle text-accent-primary">
+              <MessageSquare className="size-4" />
+            </span>
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-14 leading-tight font-semibold text-primary">Atendimentos</span>
+              <span className="truncate text-11 text-tertiary">{resumoDaCaixa}</span>
+            </div>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
             <button
               onClick={() => setShowNewChat(true)}
-              className="rounded-md p-1.5 text-secondary hover:bg-layer-2 hover:text-primary transition-colors"
+              className="grid size-8 place-items-center rounded-lg text-secondary transition-colors hover:bg-layer-1 hover:text-primary"
               title="Novo atendimento (ativo)"
             >
               <Plus className="h-4 w-4" />
@@ -1013,8 +1039,8 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
         )}
 
         {/* Search */}
-        <div className="border-b border-subtle px-3 py-2">
-          <div className="flex items-center gap-2 rounded-lg bg-layer-2 px-3 py-1.5">
+        <div className="px-3 pb-2">
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-subtle bg-layer-1 px-3 transition-colors focus-within:border-accent-strong">
             <Search className="h-3.5 w-3.5 shrink-0 text-tertiary" />
             <input
               value={search}
@@ -1028,9 +1054,13 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
         <FiltroDeCanal value={canal} onChange={setCanal} />
 
         {/* Stats row — click a tab to filter; click again to clear (back to abertos). */}
-        <div className="flex border-b border-subtle">
+        <div className="flex flex-wrap gap-1.5 border-b border-subtle px-3 pt-1 pb-3">
           {[
-            { label: "Ativas", count: sessions.filter((s) => STATUS_DA_ABA.active!.includes(s.status)).length, status: "active" },
+            {
+              label: "Ativas",
+              count: sessions.filter((s) => STATUS_DA_ABA.active!.includes(s.status)).length,
+              status: "active",
+            },
             // "Na fila" e "Bot" só para quem tem chat.ver_fila.
             ...(permissoes.canVerFila
               ? [
@@ -1045,88 +1075,106 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               <button
                 key={status}
                 onClick={() => setListFilter(status)}
-                className={`relative flex flex-1 flex-col items-center gap-0.5 border-r border-subtle px-2 py-2 last:border-r-0 transition-colors ${
-                  selected ? "bg-layer-1" : "hover:bg-layer-1"
+                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-12 transition-colors ${
+                  selected
+                    ? "border-accent-strong bg-accent-subtle font-medium text-accent-primary"
+                    : "border-subtle text-secondary hover:bg-layer-1"
                 }`}
               >
-                <span className={`text-base font-semibold ${selected ? "text-primary" : "text-secondary"}`}>{count}</span>
-                <span className={`text-10 ${selected ? "font-semibold text-primary" : "text-tertiary"}`}>{label}</span>
-                {selected && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent-primary" />}
+                {label}
+                <span
+                  className={`min-w-5 rounded-full px-1.5 text-center text-11 font-semibold ${
+                    selected ? "bg-accent-primary text-on-color" : "bg-layer-2 text-secondary"
+                  }`}
+                >
+                  {count}
+                </span>
               </button>
             );
           })}
         </div>
 
         {/* Session list */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2">
           {filteredSessions.map((s) => {
             const isUnread = (s.unread ?? 0) > 0 || newAssigned.has(s.id);
             return (
-            <button
-              key={s.id}
-              onClick={() => openSession(s.id)}
-              className={`relative flex w-full items-start gap-3 border-b border-subtle px-3 py-3 text-left transition-colors ${
-                activeId === s.id
-                  ? "bg-layer-1 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-accent-primary"
-                  : isUnread
-                    ? "bg-accent-subtle hover:bg-accent-subtle-hover before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-accent-primary"
-                    : "hover:bg-layer-1"
-              }`}
-            >
-              <SessionAvatar name={s.client_name} phone={s.client_phone} size="sm" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-1">
-                  <span className={`truncate text-13 ${isUnread ? "font-bold text-primary" : "font-medium text-primary"}`}>
-                    {s.client_name || s.client_phone || "Visitante"}
-                  </span>
-                  <span className={`shrink-0 text-10 ${isUnread ? "font-semibold text-accent-primary" : "text-tertiary"}`}>
-                    {formatDate(s.last_message_at)}
-                  </span>
-                </div>
-                <div className="mt-0.5 flex items-center gap-1.5">
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-10 font-medium ${findCorDoStatus(s.status)}`}
-                  >
-                    {findRotuloDoStatus(s.status)}
-                  </span>
-                  {s.channel === "whatsapp" && (
-                    <span className="flex items-center gap-0.5 text-10 text-tertiary">
-                      <Phone className="h-2.5 w-2.5" />
-                      WA
+              <button
+                key={s.id}
+                onClick={() => openSession(s.id)}
+                className={`relative flex w-full shrink-0 items-start gap-3 rounded-lg px-2.5 py-2.5 text-left transition-colors ${
+                  activeId === s.id
+                    ? "bg-layer-1-selected"
+                    : isUnread
+                      ? "bg-accent-subtle hover:bg-accent-subtle-hover"
+                      : "hover:bg-layer-1"
+                }`}
+              >
+                <SessionAvatar name={s.client_name} phone={s.client_phone} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-1">
+                    <span
+                      className={`truncate text-13 ${isUnread ? "font-bold text-primary" : "font-medium text-primary"}`}
+                    >
+                      {s.client_name || s.client_phone || "Visitante"}
                     </span>
-                  )}
-                  {isLigacao(s) && <MarcaDeLigacao />}
-                  {s.project_identifier && (
-                    <span className="rounded bg-accent-subtle px-1 py-0.5 text-9 font-medium text-accent-primary">
-                      {s.project_identifier}
+                    <span
+                      className={`shrink-0 text-10 ${isUnread ? "font-semibold text-accent-primary" : "text-tertiary"}`}
+                    >
+                      {formatDate(s.last_message_at)}
                     </span>
-                  )}
-                  <span className="text-10 text-tertiary">#{s.protocol}</span>
-                </div>
-                <div className="mt-0.5 flex items-center justify-between gap-2">
-                  <span className={`truncate text-12 ${isUnread ? "font-medium text-secondary" : "text-tertiary"}`}>
-                    {s.last_message || "Sem mensagens"}
-                  </span>
-                  {(s.unread ?? 0) > 0 ? (
-                    <span className={`ml-2 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full ${COR_DO_CONTADOR} px-1.5 text-11 font-bold shadow-sm`}>
-                      {s.unread}
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <span className={`rounded-full px-1.5 py-0.5 text-10 font-medium ${findCorDoStatus(s.status)}`}>
+                      {findRotuloDoStatus(s.status)}
                     </span>
-                  ) : (
-                    newAssigned.has(s.id) && (
-                      <span className={`ml-2 flex h-5 shrink-0 items-center rounded-full ${COR_DO_CONTADOR} px-2 text-10 font-bold uppercase tracking-wide shadow-sm`}>
-                        Novo
+                    {s.channel === "whatsapp" && (
+                      <span className="flex items-center gap-0.5 text-10 text-tertiary">
+                        <Phone className="h-2.5 w-2.5" />
+                        WA
                       </span>
-                    )
-                  )}
+                    )}
+                    {isLigacao(s) && <MarcaDeLigacao />}
+                    {s.project_identifier && (
+                      <span className="rounded bg-accent-subtle px-1 py-0.5 text-9 font-medium text-accent-primary">
+                        {s.project_identifier}
+                      </span>
+                    )}
+                    <span className="text-10 text-tertiary">#{s.protocol}</span>
+                  </div>
+                  <div className="mt-0.5 flex items-center justify-between gap-2">
+                    <span className={`truncate text-12 ${isUnread ? "font-medium text-secondary" : "text-tertiary"}`}>
+                      {s.last_message || "Sem mensagens"}
+                    </span>
+                    {(s.unread ?? 0) > 0 ? (
+                      <span
+                        className={`ml-2 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full ${COR_DO_CONTADOR} shadow-sm px-1.5 text-11 font-bold`}
+                      >
+                        {s.unread}
+                      </span>
+                    ) : (
+                      newAssigned.has(s.id) && (
+                        <span
+                          className={`ml-2 flex h-5 shrink-0 items-center rounded-full ${COR_DO_CONTADOR} shadow-sm px-2 text-10 font-bold tracking-wide uppercase`}
+                        >
+                          Novo
+                        </span>
+                      )
+                    )}
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
             );
           })}
           {filteredSessions.length === 0 && (
-            <div className="flex flex-col items-center justify-center gap-2 p-8 text-secondary">
-              <MessageSquare className="h-8 w-8 opacity-30" />
-              <span className="text-13">Nenhum atendimento</span>
+            <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+              <span className="grid size-12 place-items-center rounded-full bg-layer-2 text-tertiary">
+                <MessageSquare className="size-5" />
+              </span>
+              <div className="flex flex-col gap-1">
+                <span className="text-13 font-medium text-secondary">Nenhum atendimento</span>
+                <span className="text-12 text-tertiary">As conversas novas aparecem aqui.</span>
+              </div>
             </div>
           )}
         </div>
@@ -1150,9 +1198,14 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
         className={`flex min-w-0 flex-1 flex-col bg-layer-1 ${slaActive ? "ring-4 ring-danger-strong ring-inset" : ""}`}
       >
         {!activeSession ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-secondary">
-            <MessageSquare className="h-12 w-12 opacity-20" />
-            <span className="text-sm">Selecione um atendimento</span>
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+            <span className="shadow-sm grid size-16 place-items-center rounded-2xl border border-subtle bg-surface-1 text-accent-primary">
+              <MessageSquare className="size-7" />
+            </span>
+            <div className="flex flex-col gap-1">
+              <span className="text-15 font-semibold text-primary">Selecione um atendimento</span>
+              <span className="text-13 text-tertiary">Escolha uma conversa na lista para responder.</span>
+            </div>
           </div>
         ) : (
           <>
@@ -1183,7 +1236,10 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                 slug={slug}
                 apiUrl={config.api_url}
                 session={activeSession}
-                projetos={(joinedProjectIds ?? []).map((pid) => ({value: pid, label: getProjectById(pid)?.name ?? pid}))}
+                projetos={(joinedProjectIds ?? []).map((pid) => ({
+                  value: pid,
+                  label: getProjectById(pid)?.name ?? pid,
+                }))}
                 onChanged={() => void refreshSessions()}
               />
             )}
@@ -1206,7 +1262,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
             {/* Messages (drag a file anywhere here to send it) */}
             <div
-              className="relative flex flex-1 flex-col gap-1.5 overflow-y-auto p-4"
+              className="relative flex flex-1 flex-col gap-2 overflow-y-auto px-6 py-5"
               onDragOver={(e) => {
                 if (isSemEscrita) return;
                 e.preventDefault();
@@ -1244,10 +1300,8 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                   return (
                     <div key={m.id} className="flex justify-center py-1">
                       <span
-                        className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-1.5 text-center text-11 ${
-                          isBot
-                            ? "border border-subtle bg-layer-2 text-secondary"
-                            : "border border-subtle bg-surface-1 text-tertiary"
+                        className={`max-w-[80%] rounded-full px-3 py-1 text-center text-11 whitespace-pre-wrap ${
+                          isBot ? "bg-accent-subtle text-accent-primary" : "bg-layer-2 text-tertiary"
                         }`}
                       >
                         {isBot && <span className="mr-1">🤖</span>}
@@ -1266,11 +1320,11 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                       {!mine && <SessionAvatar name={m.sender_name ?? null} phone={null} size="sm" />}
                       <div className={`flex max-w-[70%] flex-col ${mine ? "items-end" : "items-start"}`}>
                         {!mine && m.sender_name && <span className="mb-1 text-11 text-secondary">{m.sender_name}</span>}
-                        <div className="flex items-center gap-2 rounded-2xl border border-dashed border-subtle bg-layer-2 px-4 py-2 text-sm italic text-tertiary">
+                        <div className="text-sm flex items-center gap-2 rounded-2xl border border-dashed border-subtle bg-layer-2 px-4 py-2 text-tertiary italic">
                           {showOriginal ? (
                             <>
                               <span className="line-through">{m.text}</span>
-                              <span className="not-italic rounded-full bg-layer-1 px-1.5 py-0.5 text-10 font-medium text-secondary">
+                              <span className="rounded-full bg-layer-1 px-1.5 py-0.5 text-10 font-medium text-secondary not-italic">
                                 apagada
                               </span>
                             </>
@@ -1280,7 +1334,9 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                             </span>
                           )}
                         </div>
-                        <div className={`mt-1 text-10 text-tertiary ${mine ? "text-right" : ""}`}>{formatTime(m.created_at)}</div>
+                        <div className={`mt-1 text-10 text-tertiary ${mine ? "text-right" : ""}`}>
+                          {formatTime(m.created_at)}
+                        </div>
                       </div>
                     </div>
                   );
@@ -1290,7 +1346,10 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                 const canEdit = mine && !isTemp && m.type === "text" && m.sender_user_id === currentUser?.id;
                 // Read by the client? (my message is older than the client's read mark)
                 const readByClient =
-                  mine && !isTemp && !!clientReadAt && new Date(m.created_at).getTime() <= new Date(clientReadAt).getTime();
+                  mine &&
+                  !isTemp &&
+                  !!clientReadAt &&
+                  new Date(m.created_at).getTime() <= new Date(clientReadAt).getTime();
 
                 return (
                   <div key={m.id} className={`group flex ${mine ? "justify-end" : "justify-start"} items-end gap-2`}>
@@ -1315,9 +1374,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                       </div>
                     )}
                     <div className={`flex max-w-[70%] flex-col ${mine ? "items-end" : "items-start"}`}>
-                      {!mine && m.sender_name && (
-                        <span className="mb-1 text-11 text-secondary">{m.sender_name}</span>
-                      )}
+                      {!mine && m.sender_name && <span className="mb-1 text-11 text-secondary">{m.sender_name}</span>}
                       {editing ? (
                         <div className="flex w-72 flex-col gap-1.5 rounded-2xl border border-accent-subtle bg-surface-1 p-2">
                           <textarea
@@ -1332,20 +1389,26 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                             }}
                             rows={2}
                             autoFocus
-                            className="resize-none rounded-lg bg-layer-2 px-3 py-2 text-sm text-primary outline-none"
+                            className="text-sm resize-none rounded-lg bg-layer-2 px-3 py-2 text-primary outline-none"
                           />
                           <div className="flex justify-end gap-1.5">
-                            <button onClick={() => setEditingId(null)} className="rounded-md px-2.5 py-1 text-12 text-secondary hover:bg-layer-2">
+                            <button
+                              onClick={() => setEditingId(null)}
+                              className="rounded-md px-2.5 py-1 text-12 text-secondary hover:bg-layer-2"
+                            >
                               Cancelar
                             </button>
-                            <button onClick={saveEdit} className="rounded-md bg-accent-primary px-2.5 py-1 text-12 font-medium text-on-color hover:bg-accent-primary-hover">
+                            <button
+                              onClick={saveEdit}
+                              className="rounded-md bg-accent-primary px-2.5 py-1 text-12 font-medium text-on-color hover:bg-accent-primary-hover"
+                            >
                               Salvar
                             </button>
                           </div>
                         </div>
                       ) : (
                         <div
-                          className={`rounded-2xl px-4 py-2.5 shadow-sm ${findClasseDaBolha(m.sender)} ${isTemp ? "opacity-70" : ""}`}
+                          className={`shadow-sm rounded-2xl px-3.5 py-2 ${findClasseDaBolha(m.sender)} ${isTemp ? "opacity-70" : ""}`}
                         >
                           {/* Teto de ALTURA, não só de largura: retrato alto passava
                               da tela inteira e empurrava a conversa para longe. */}
@@ -1367,7 +1430,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                               href={url}
                               target="_blank"
                               rel="noreferrer"
-                              className="flex items-center gap-1.5 text-sm underline"
+                              className="text-sm flex items-center gap-1.5 underline"
                             >
                               <Paperclip className="h-3.5 w-3.5 shrink-0" />
                               {m.media_name || "Arquivo"}
@@ -1375,15 +1438,15 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                           )}
                           {m.type === "chave" && <MensagemDaChave chave={m.text ?? ""} />}
                           {m.text && m.type !== "chave" && (
-                            <span className="whitespace-pre-wrap text-sm wrap-break-word">{m.text}</span>
+                            <span className="text-sm wrap-break-word whitespace-pre-wrap">{m.text}</span>
                           )}
                         </div>
                       )}
-                      <div className={`mt-1 flex items-center gap-1 text-10 text-tertiary ${mine ? "flex-row-reverse" : ""}`}>
+                      <div
+                        className={`mt-1 flex items-center gap-1 text-10 text-tertiary ${mine ? "flex-row-reverse" : ""}`}
+                      >
                         <span>{formatTime(m.created_at)}</span>
-                        {mine && !isTemp && (
-                          <CheckCheck className={`h-3 w-3 ${readByClient ? COR_DE_LIDA : ""}`} />
-                        )}
+                        {mine && !isTemp && <CheckCheck className={`h-3 w-3 ${readByClient ? COR_DE_LIDA : ""}`} />}
                         {m.edited_at && <span className="italic">· editado</span>}
                         {mine && m.without_sender_name && <span className="italic">· sem nome</span>}
                         {mine && (
@@ -1436,58 +1499,60 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
             {/* Input */}
             {!isSemEscrita && !isLigacao(activeSession) && (
-              <footer className="flex items-end gap-2 border-t border-subtle bg-surface-1 p-3">
-                <input
-                  ref={fileRef}
-                  type="file"
-                  hidden
-                  onChange={(e) => e.target.files?.[0] && uploadFile(e.target.files[0])}
-                />
-                <button
-                  onClick={() => fileRef.current?.click()}
-                  className="rounded-lg p-2 text-secondary hover:bg-layer-2 hover:text-primary transition-colors"
-                  title="Anexar arquivo"
-                >
-                  <Paperclip className="h-5 w-5" />
-                </button>
-                <FerramentasDoCompositor
-                  slug={slug}
-                  apiUrl={config.api_url}
-                  semNome={semNome}
-                  onSemNomeChange={setSemNome}
-                  onFrase={(frase) => setDraft((atual) => insertFrase(atual, frase))}
-                />
-                <textarea
-                  value={draft}
-                  onChange={(e) => {
-                    setDraft(e.target.value);
-                    send({ type: "agent.typing", session_id: activeId });
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      handleSend();
-                    }
-                  }}
-                  onPaste={(e) => {
-                    const f = e.clipboardData?.files?.[0];
-                    if (f) {
-                      e.preventDefault();
-                      uploadFile(f);
-                    }
-                  }}
-                  placeholder="Digite sua mensagem… (Enter para enviar, Shift+Enter para nova linha)"
-                  rows={1}
-                  className="flex-1 resize-none rounded-xl border border-subtle bg-layer-2 px-4 py-2.5 text-sm text-primary outline-none placeholder:text-tertiary focus:border-accent-strong max-h-32 overflow-y-auto"
-                />
-                <button
-                  onClick={handleSend}
-                  disabled={!draft.trim()}
-                  className="rounded-xl bg-accent-primary p-2.5 text-on-color transition-all hover:bg-accent-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
-                  title="Enviar mensagem"
-                >
-                  <SendHorizontal className="h-5 w-5" />
-                </button>
+              <footer className="border-t border-subtle bg-surface-1 px-4 py-3">
+                <div className="flex items-end gap-1 rounded-2xl border border-subtle bg-layer-1 p-1.5 transition-colors focus-within:border-accent-strong">
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    hidden
+                    onChange={(e) => e.target.files?.[0] && uploadFile(e.target.files[0])}
+                  />
+                  <button
+                    onClick={() => fileRef.current?.click()}
+                    className="grid size-9 place-items-center rounded-xl text-secondary transition-colors hover:bg-layer-2 hover:text-primary"
+                    title="Anexar arquivo"
+                  >
+                    <Paperclip className="h-5 w-5" />
+                  </button>
+                  <FerramentasDoCompositor
+                    slug={slug}
+                    apiUrl={config.api_url}
+                    semNome={semNome}
+                    onSemNomeChange={setSemNome}
+                    onFrase={(frase) => setDraft((atual) => insertFrase(atual, frase))}
+                  />
+                  <textarea
+                    value={draft}
+                    onChange={(e) => {
+                      setDraft(e.target.value);
+                      send({ type: "agent.typing", session_id: activeId });
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSend();
+                      }
+                    }}
+                    onPaste={(e) => {
+                      const f = e.clipboardData?.files?.[0];
+                      if (f) {
+                        e.preventDefault();
+                        uploadFile(f);
+                      }
+                    }}
+                    placeholder="Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha."
+                    rows={1}
+                    className="text-sm max-h-32 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-2 text-primary outline-none placeholder:text-tertiary"
+                  />
+                  <button
+                    onClick={handleSend}
+                    disabled={!draft.trim()}
+                    className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-primary text-on-color transition-all hover:bg-accent-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
+                    title="Enviar mensagem"
+                  >
+                    <SendHorizontal className="size-4" />
+                  </button>
+                </div>
               </footer>
             )}
             {activeSession.status === "closed" && (
@@ -1509,17 +1574,17 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
       {/* ── Info panel ──────────────────────────────────────────────────── */}
       {activeSession && (
-        <aside className="flex w-72 shrink-0 flex-col border-l border-subtle bg-surface-1 overflow-y-auto">
+        <aside className="flex w-72 shrink-0 flex-col overflow-y-auto border-l border-subtle bg-surface-1">
           {/* Contact */}
           <div className="border-b border-subtle p-4">
-            <div className="mb-3 text-11 font-semibold uppercase tracking-wider text-tertiary">Cliente</div>
+            <div className="tracking-wider mb-3 text-11 font-semibold text-tertiary uppercase">Cliente</div>
             <div className="flex items-center gap-3">
               <SessionAvatar name={activeSession.client_name} phone={activeSession.client_phone} size="lg" />
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-primary truncate">
+                <div className="text-sm truncate font-semibold text-primary">
                   {activeSession.client_name || "Visitante"}
                 </div>
-                <div className="flex items-center gap-1 mt-0.5">
+                <div className="mt-0.5 flex items-center gap-1">
                   <div className="h-2 w-2 rounded-full bg-success-primary" />
                   <span className="text-11 text-secondary">Online</span>
                 </div>
@@ -1529,9 +1594,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
           {/* Channels */}
           <div className="border-b border-subtle p-4">
-            <div className="mb-2 text-11 font-semibold uppercase tracking-wider text-tertiary">
-              Canais de contato
-            </div>
+            <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Canais de contato</div>
             <div className="flex flex-col gap-2">
               {activeSession.client_phone && (
                 <div className="flex items-center gap-2 text-13">
@@ -1547,7 +1610,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
           {/* Info */}
           <div className="border-b border-subtle p-4">
-            <div className="mb-2 text-11 font-semibold uppercase tracking-wider text-tertiary">Informações</div>
+            <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Informações</div>
             <div className="flex flex-col gap-1.5 text-13">
               <div className="flex justify-between">
                 <span className="text-tertiary">Canal</span>
@@ -1556,7 +1619,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               {(activeSession.project_name || activeSession.project_identifier) && (
                 <div className="flex justify-between gap-2">
                   <span className="text-tertiary">Sistema</span>
-                  <span className="truncate text-primary text-right">
+                  <span className="truncate text-right text-primary">
                     {activeSession.project_name || activeSession.project_identifier}
                   </span>
                 </div>
@@ -1567,7 +1630,9 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               </div>
               <div className="flex justify-between">
                 <span className="text-tertiary">Status</span>
-                <span className={`rounded-full px-1.5 py-0.5 text-10 font-medium ${findCorDoStatus(activeSession.status)}`}>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-10 font-medium ${findCorDoStatus(activeSession.status)}`}
+                >
                   {findRotuloDoStatus(activeSession.status)}
                 </span>
               </div>
@@ -1580,7 +1645,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               O servidor também não a envia para quem não tem a ação. */}
           {permissoes.canVerAvaliacao && activeSession.rating_score != null && (
             <div className="border-b border-subtle p-4">
-              <div className="mb-2 text-11 font-semibold uppercase tracking-wider text-tertiary">Avaliação</div>
+              <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Avaliação</div>
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Star
@@ -1617,12 +1682,12 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
           {/* Quick actions */}
           <div className="p-4">
-            <div className="mb-2 text-11 font-semibold uppercase tracking-wider text-tertiary">Ações rápidas</div>
+            <div className="tracking-wider mb-2 text-11 font-semibold text-tertiary uppercase">Ações rápidas</div>
             <div className="flex flex-col gap-1.5">
               {!SEM_ASSUMIR.includes(activeSession.status) && !isLigacao(activeSession) && (
                 <button
                   onClick={assign}
-                  className="flex items-center gap-2 rounded-lg border border-subtle px-3 py-2 text-13 text-secondary hover:bg-layer-1 transition-colors text-left"
+                  className="flex items-center gap-2 rounded-lg border border-subtle px-3 py-2 text-left text-13 text-secondary transition-colors hover:bg-layer-1"
                 >
                   <MessageSquare className="h-3.5 w-3.5 shrink-0" />
                   Assumir atendimento
@@ -1630,20 +1695,21 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               )}
               <button
                 onClick={copyLink}
-                className="flex items-center gap-2 rounded-lg border border-subtle px-3 py-2 text-13 text-secondary hover:bg-layer-1 transition-colors text-left"
+                className="flex items-center gap-2 rounded-lg border border-subtle px-3 py-2 text-left text-13 text-secondary transition-colors hover:bg-layer-1"
               >
                 <Mail className="h-3.5 w-3.5 shrink-0" />
                 Copiar link do chat
               </button>
-              {(activeSession.status === "active" || activeSession.status === "paused") && !isLigacao(activeSession) && (
-                <button
-                  onClick={closeChat}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-13 transition-colors text-left ${TOM_DO_BOTAO.perigo}`}
-                >
-                  <X className="h-3.5 w-3.5 shrink-0" />
-                  Encerrar atendimento
-                </button>
-              )}
+              {(activeSession.status === "active" || activeSession.status === "paused") &&
+                !isLigacao(activeSession) && (
+                  <button
+                    onClick={closeChat}
+                    className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left text-13 transition-colors ${TOM_DO_BOTAO.perigo}`}
+                  >
+                    <X className="h-3.5 w-3.5 shrink-0" />
+                    Encerrar atendimento
+                  </button>
+                )}
             </div>
           </div>
         </aside>
