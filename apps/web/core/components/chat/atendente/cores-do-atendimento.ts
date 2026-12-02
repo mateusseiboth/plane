@@ -9,8 +9,8 @@
 // não gera CSS. Com `bg-indigo-600` a bolha do atendente ficava transparente
 // com texto branco, e as etiquetas de status perdiam o fundo.
 export const BOLHA_DA_MENSAGEM = {
-  atendente: "rounded-br-sm border border-accent-strong bg-accent-primary text-on-color",
-  cliente: "rounded-bl-sm border border-subtle bg-surface-1 text-primary",
+  atendente: "rounded-br-md bg-accent-primary text-on-color",
+  cliente: "rounded-bl-md border border-subtle bg-surface-1 text-primary",
 } as const;
 
 /** Visto duplo de mensagem lida pelo cliente. */

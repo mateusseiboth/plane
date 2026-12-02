@@ -25,7 +25,7 @@ export function SeletorDeTiposDeContato({ slug, value, onChange, error }: Props)
 
   return (
     <div>
-      <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto rounded-md border border-subtle bg-surface-2 p-2">
+      <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-subtle bg-layer-1 p-2.5">
         {ativos.length === 0 && <p className="text-12 text-secondary">Nenhum tipo de contato cadastrado.</p>}
         {ativos.map((tipo) => {
           const marcado = value.includes(tipo.id);

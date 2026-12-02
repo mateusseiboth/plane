@@ -99,34 +99,41 @@ export const DisparoApp = observer(function DisparoApp({ slug }: { slug: string 
 
   return (
     <div className="flex h-full w-full flex-col">
-      <div className="flex items-center gap-3 border-b border-subtle bg-surface-1 px-4 py-3">
+      <header className="flex items-center gap-3 border-b border-subtle bg-surface-1 px-5 py-3.5">
         <Link
           href={`/${slug}/chat`}
-          className="flex items-center gap-1.5 rounded-md border border-subtle px-3 py-1.5 text-13 text-secondary hover:bg-layer-1 hover:text-primary"
+          className="grid size-8 place-items-center rounded-lg border border-subtle text-secondary transition-colors hover:bg-layer-1 hover:text-primary"
+          title="Voltar ao atendimento"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Voltar
+          <ArrowLeft className="h-4 w-4" />
         </Link>
-        <Megaphone className="h-4 w-4 text-primary" />
-        <span className="text-sm font-semibold">Disparo de mensagens</span>
-      </div>
-      <nav className="flex gap-1 border-b border-subtle px-4">
+        <span className="grid size-9 place-items-center rounded-lg bg-accent-subtle text-accent-primary">
+          <Megaphone className="h-4 w-4" />
+        </span>
+        <div className="flex flex-col">
+          <span className="text-15 leading-tight font-semibold text-primary">Disparo de mensagens</span>
+          <span className="text-12 text-tertiary">Mensagens em massa pelo WhatsApp do espaço.</span>
+        </div>
+      </header>
+      <nav className="flex gap-1 overflow-x-auto border-b border-subtle bg-surface-1 px-5 py-2.5">
         {ABAS_DO_DISPARO.map((a) => (
           <button
             key={a.key}
             onClick={() => setAba(a.key)}
             className={cn(
-              "border-b-2 px-3 py-2 text-13",
+              "shrink-0 rounded-lg px-3 py-1.5 text-13 transition-colors",
               aba === a.key
-                ? "border-accent-strong text-primary"
-                : "border-transparent text-secondary hover:text-primary"
+                ? "bg-accent-subtle font-medium text-accent-primary"
+                : "text-secondary hover:bg-layer-1 hover:text-primary"
             )}
           >
             {a.label}
           </button>
         ))}
       </nav>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">{CONTEUDO_DA_ABA[aba](contexto)}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto bg-layer-1">
+        <div className="mx-auto w-full max-w-5xl p-6">{CONTEUDO_DA_ABA[aba](contexto)}</div>
+      </div>
     </div>
   );
 });

@@ -922,6 +922,9 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
     );
   }, [sessions, search, listFilter]);
 
+  const emAberto = sessions.filter((s) => s.status !== "closed").length;
+  const resumoDaCaixa = emAberto === 1 ? "1 em aberto" : `${emAberto} em aberto`;
+
   if (error)
     return (
       <div className="flex h-full items-center justify-center p-6">
@@ -1008,20 +1011,25 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
           }`}
         />
         {/* Sidebar header */}
-        <div className="flex items-center justify-between gap-2 border-b border-subtle px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             {sidebarCollapsed && (
               <div className="shrink-0">
                 <AppSidebarToggleButton />
               </div>
             )}
-            <MessageSquare className="h-4.5 w-4.5 shrink-0 text-primary" />
-            <span className="text-sm truncate font-semibold text-primary">Atendimentos</span>
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-subtle text-accent-primary">
+              <MessageSquare className="size-4" />
+            </span>
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-14 leading-tight font-semibold text-primary">Atendimentos</span>
+              <span className="truncate text-11 text-tertiary">{resumoDaCaixa}</span>
+            </div>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
             <button
               onClick={() => setShowNewChat(true)}
-              className="rounded-md p-1.5 text-secondary transition-colors hover:bg-layer-2 hover:text-primary"
+              className="grid size-8 place-items-center rounded-lg text-secondary transition-colors hover:bg-layer-1 hover:text-primary"
               title="Novo atendimento (ativo)"
             >
               <Plus className="h-4 w-4" />
@@ -1049,8 +1057,8 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
         )}
 
         {/* Search */}
-        <div className="border-b border-subtle px-3 py-2">
-          <div className="flex items-center gap-2 rounded-lg bg-layer-2 px-3 py-1.5">
+        <div className="px-3 pb-2">
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-subtle bg-layer-1 px-3 transition-colors focus-within:border-accent-strong">
             <Search className="h-3.5 w-3.5 shrink-0 text-tertiary" />
             <input
               value={search}
@@ -1064,7 +1072,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
         <FiltroDeCanal value={canal} onChange={setCanal} />
 
         {/* Stats row — click a tab to filter; click again to clear (back to abertos). */}
-        <div className="flex border-b border-subtle">
+        <div className="flex flex-wrap gap-1.5 border-b border-subtle px-3 pt-1 pb-3">
           {[
             {
               label: "Ativas",
@@ -1085,33 +1093,38 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
               <button
                 key={status}
                 onClick={() => setListFilter(status)}
-                className={`relative flex flex-1 flex-col items-center gap-0.5 border-r border-subtle px-2 py-2 transition-colors last:border-r-0 ${
-                  selected ? "bg-layer-1" : "hover:bg-layer-1"
+                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-12 transition-colors ${
+                  selected
+                    ? "border-accent-strong bg-accent-subtle font-medium text-accent-primary"
+                    : "border-subtle text-secondary hover:bg-layer-1"
                 }`}
               >
-                <span className={`text-base font-semibold ${selected ? "text-primary" : "text-secondary"}`}>
+                {label}
+                <span
+                  className={`min-w-5 rounded-full px-1.5 text-center text-11 font-semibold ${
+                    selected ? "bg-accent-primary text-on-color" : "bg-layer-2 text-secondary"
+                  }`}
+                >
                   {count}
                 </span>
-                <span className={`text-10 ${selected ? "font-semibold text-primary" : "text-tertiary"}`}>{label}</span>
-                {selected && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent-primary" />}
               </button>
             );
           })}
         </div>
 
         {/* Session list */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2">
           {filteredSessions.map((s) => {
             const isUnread = (s.unread ?? 0) > 0 || newAssigned.has(s.id);
             return (
               <button
                 key={s.id}
                 onClick={() => openSession(s.id)}
-                className={`relative flex w-full items-start gap-3 border-b border-subtle px-3 py-3 text-left transition-colors ${
+                className={`relative flex w-full shrink-0 items-start gap-3 rounded-lg px-2.5 py-2.5 text-left transition-colors ${
                   activeId === s.id
-                    ? "bg-layer-1 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-accent-primary"
+                    ? "bg-layer-1-selected"
                     : isUnread
-                      ? "bg-accent-subtle before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-accent-primary hover:bg-accent-subtle-hover"
+                      ? "bg-accent-subtle hover:bg-accent-subtle-hover"
                       : "hover:bg-layer-1"
                 }`}
               >
@@ -1172,9 +1185,14 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
             );
           })}
           {filteredSessions.length === 0 && (
-            <div className="flex flex-col items-center justify-center gap-2 p-8 text-secondary">
-              <MessageSquare className="h-8 w-8 opacity-30" />
-              <span className="text-13">Nenhum atendimento</span>
+            <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+              <span className="grid size-12 place-items-center rounded-full bg-layer-2 text-tertiary">
+                <MessageSquare className="size-5" />
+              </span>
+              <div className="flex flex-col gap-1">
+                <span className="text-13 font-medium text-secondary">Nenhum atendimento</span>
+                <span className="text-12 text-tertiary">As conversas novas aparecem aqui.</span>
+              </div>
             </div>
           )}
         </div>
@@ -1198,9 +1216,14 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
         className={`flex min-w-0 flex-1 flex-col bg-layer-1 ${slaActive ? "ring-4 ring-danger-strong ring-inset" : ""}`}
       >
         {!activeSession ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-secondary">
-            <MessageSquare className="h-12 w-12 opacity-20" />
-            <span className="text-sm">Selecione um atendimento</span>
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+            <span className="shadow-sm grid size-16 place-items-center rounded-2xl border border-subtle bg-surface-1 text-accent-primary">
+              <MessageSquare className="size-7" />
+            </span>
+            <div className="flex flex-col gap-1">
+              <span className="text-15 font-semibold text-primary">Selecione um atendimento</span>
+              <span className="text-13 text-tertiary">Escolha uma conversa na lista para responder.</span>
+            </div>
           </div>
         ) : (
           <>
@@ -1257,7 +1280,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
             {/* Messages (drag a file anywhere here to send it) */}
             <div
-              className="relative flex flex-1 flex-col gap-1.5 overflow-y-auto p-4"
+              className="relative flex flex-1 flex-col gap-2 overflow-y-auto px-6 py-5"
               onDragOver={(e) => {
                 if (isSemEscrita) return;
                 e.preventDefault();
@@ -1295,10 +1318,8 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                   return (
                     <div key={m.id} className="flex justify-center py-1">
                       <span
-                        className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-center text-11 whitespace-pre-wrap ${
-                          isBot
-                            ? "border border-subtle bg-layer-2 text-secondary"
-                            : "border border-subtle bg-surface-1 text-tertiary"
+                        className={`max-w-[80%] rounded-full px-3 py-1 text-center text-11 whitespace-pre-wrap ${
+                          isBot ? "bg-accent-subtle text-accent-primary" : "bg-layer-2 text-tertiary"
                         }`}
                       >
                         {isBot && <span className="mr-1">🤖</span>}
@@ -1405,7 +1426,7 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
                         </div>
                       ) : (
                         <div
-                          className={`shadow-sm rounded-2xl px-4 py-2.5 ${findClasseDaBolha(m.sender)} ${isTemp ? "opacity-70" : ""}`}
+                          className={`shadow-sm rounded-2xl px-3.5 py-2 ${findClasseDaBolha(m.sender)} ${isTemp ? "opacity-70" : ""}`}
                         >
                           {/* Teto de ALTURA, não só de largura: retrato alto passava
                               da tela inteira e empurrava a conversa para longe. */}
@@ -1496,58 +1517,60 @@ export const AttendantChatApp = observer(function AttendantChatApp() {
 
             {/* Input */}
             {!isSemEscrita && !isLigacao(activeSession) && (
-              <footer className="flex items-end gap-2 border-t border-subtle bg-surface-1 p-3">
-                <input
-                  ref={fileRef}
-                  type="file"
-                  hidden
-                  onChange={(e) => e.target.files?.[0] && uploadFile(e.target.files[0])}
-                />
-                <button
-                  onClick={() => fileRef.current?.click()}
-                  className="rounded-lg p-2 text-secondary transition-colors hover:bg-layer-2 hover:text-primary"
-                  title="Anexar arquivo"
-                >
-                  <Paperclip className="h-5 w-5" />
-                </button>
-                <FerramentasDoCompositor
-                  slug={slug}
-                  apiUrl={config.api_url}
-                  semNome={semNome}
-                  onSemNomeChange={setSemNome}
-                  onFrase={(frase) => setDraft((atual) => insertFrase(atual, frase))}
-                />
-                <textarea
-                  value={draft}
-                  onChange={(e) => {
-                    setDraft(e.target.value);
-                    send({ type: "agent.typing", session_id: activeId });
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      handleSend();
-                    }
-                  }}
-                  onPaste={(e) => {
-                    const f = e.clipboardData?.files?.[0];
-                    if (f) {
-                      e.preventDefault();
-                      uploadFile(f);
-                    }
-                  }}
-                  placeholder="Digite sua mensagem… (Enter para enviar, Shift+Enter para nova linha)"
-                  rows={1}
-                  className="text-sm max-h-32 flex-1 resize-none overflow-y-auto rounded-xl border border-subtle bg-layer-2 px-4 py-2.5 text-primary outline-none placeholder:text-tertiary focus:border-accent-strong"
-                />
-                <button
-                  onClick={handleSend}
-                  disabled={!draft.trim()}
-                  className="rounded-xl bg-accent-primary p-2.5 text-on-color transition-all hover:bg-accent-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
-                  title="Enviar mensagem"
-                >
-                  <SendHorizontal className="h-5 w-5" />
-                </button>
+              <footer className="border-t border-subtle bg-surface-1 px-4 py-3">
+                <div className="flex items-end gap-1 rounded-2xl border border-subtle bg-layer-1 p-1.5 transition-colors focus-within:border-accent-strong">
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    hidden
+                    onChange={(e) => e.target.files?.[0] && uploadFile(e.target.files[0])}
+                  />
+                  <button
+                    onClick={() => fileRef.current?.click()}
+                    className="grid size-9 place-items-center rounded-xl text-secondary transition-colors hover:bg-layer-2 hover:text-primary"
+                    title="Anexar arquivo"
+                  >
+                    <Paperclip className="h-5 w-5" />
+                  </button>
+                  <FerramentasDoCompositor
+                    slug={slug}
+                    apiUrl={config.api_url}
+                    semNome={semNome}
+                    onSemNomeChange={setSemNome}
+                    onFrase={(frase) => setDraft((atual) => insertFrase(atual, frase))}
+                  />
+                  <textarea
+                    value={draft}
+                    onChange={(e) => {
+                      setDraft(e.target.value);
+                      send({ type: "agent.typing", session_id: activeId });
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSend();
+                      }
+                    }}
+                    onPaste={(e) => {
+                      const f = e.clipboardData?.files?.[0];
+                      if (f) {
+                        e.preventDefault();
+                        uploadFile(f);
+                      }
+                    }}
+                    placeholder="Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha."
+                    rows={1}
+                    className="text-sm max-h-32 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-2 text-primary outline-none placeholder:text-tertiary"
+                  />
+                  <button
+                    onClick={handleSend}
+                    disabled={!draft.trim()}
+                    className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-primary text-on-color transition-all hover:bg-accent-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
+                    title="Enviar mensagem"
+                  >
+                    <SendHorizontal className="size-4" />
+                  </button>
+                </div>
               </footer>
             )}
             {activeSession.status === "closed" && (
