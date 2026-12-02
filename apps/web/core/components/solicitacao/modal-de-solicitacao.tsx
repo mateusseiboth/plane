@@ -175,7 +175,7 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
   return (
     // ModalCore abre num portal, fora da barra lateral: um `fixed` montado
     // dentro dela ficava preso ao painel, encolhido embaixo do botão.
-    <ModalCore isOpen handleClose={onCancelar} position={EModalPosition.CENTER} width={EModalWidth.XXXXL}>
+    <ModalCore isOpen handleClose={onCancelar} position={EModalPosition.TOP} width={EModalWidth.VXL}>
       {confirmacao ? (
         <ConfirmacaoDaAbertura
           confirmacao={confirmacao}
@@ -183,7 +183,7 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
           onFechar={onCancelar}
         />
       ) : (
-        <div className="flex flex-col" onKeyDown={(e) => e.key === "Escape" && onCancelar()}>
+        <div className="flex flex-col">
           <div className="rounded-t-lg bg-surface-1 p-5 pb-3">
             <h3 className="pb-2 text-h4-medium text-secondary">{titulo}</h3>
             {aviso && <p className="mb-2 text-12 text-secondary">{aviso}</p>}
@@ -259,7 +259,7 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
               }
               uploadFile={uploadImagem}
               duplicateFile={duplicateImagem}
-              containerClassName="min-h-[160px] rounded-md border-[0.5px] border-subtle px-3 py-2"
+              containerClassName="min-h-[220px] rounded-md border-[0.5px] border-subtle px-3 py-2"
             />
             <ErroDoCampoDaTela mensagem={erroDe("description_html")} />
 

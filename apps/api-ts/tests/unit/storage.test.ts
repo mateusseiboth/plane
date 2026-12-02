@@ -61,6 +61,15 @@ describe("storage em disco local", () => {
     expect(res!.headers.get("Content-Type")).toBe("application/octet-stream");
   });
 
+  it("entrega só o pedaço pedido do vídeo (206), para o player poder avançar", async () => {
+    const k = key("gravacao.mp4");
+    await saveAsset(k, new Blob(["0123456789"], { type: "video/mp4" }));
+    const res = await serveAsset(k, "video/mp4", "bytes=2-5");
+    expect(res!.status).toBe(206);
+    expect(res!.headers.get("Content-Range")).toBe("bytes 2-5/10");
+    expect(await res!.text()).toBe("2345");
+  });
+
   it("devolve null para chave inexistente", async () => {
     expect(await serveAsset(key("nao-existe.png"), "image/png")).toBeNull();
   });

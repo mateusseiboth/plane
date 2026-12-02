@@ -4,6 +4,7 @@ import prisma from "@db";
 import { paginate } from "@utils/pagination";
 import { getWorkspaceOrFail, getProjectOrFail, requireWorkspaceMember } from "@utils/workspace";
 import { saveAsset, serveAsset, copyAsset } from "@utils/storage";
+import { isInicioDoArquivo } from "@utils/faixa-de-bytes";
 import { AUDIT_ACTIONS, AUDIT_ENTITIES, recordAudit, type AuditActor } from "@utils/audit";
 
 const ENTITY_TYPE_MAP: Record<string, number> = {
@@ -24,8 +25,8 @@ async function saveFile(assetId: string, file: Blob) {
   await saveAsset(assetId, file);
 }
 
-function serveFile(assetId: string, mimeType?: string | null) {
-  return serveAsset(assetId, mimeType);
+function serveFile(assetId: string, mimeType?: string | null, range?: string | null) {
+  return serveAsset(assetId, mimeType, range);
 }
 
 // Entity types enum: 0=workspace, 1=project, 2=issue, 3=page, 4=comment
@@ -369,16 +370,18 @@ export const assetV2Module = new Elysia({ prefix: "/assets/v2/workspaces/:slug" 
       return { detail: "Arquivo não encontrado." };
     }
     // LGPD: baixar um anexo é acesso a dado — registra quem, o quê e de onde.
-    recordAudit({
-      workspaceId: ws.id,
-      entity: AUDIT_ENTITIES.ATTACHMENT,
-      entityId: asset.id,
-      action: AUDIT_ACTIONS.DOWNLOAD,
-      actor: user,
-      headers,
-      metadata: { nome: (asset.attributes as any)?.name ?? null, tipo: asset.mimeType },
-    });
-    const fileResponse = await serveFile(asset_id, asset.mimeType);
+    // Uma vez por acesso: os pedaços seguintes do vídeo não contam de novo.
+    if (isInicioDoArquivo(headers.range))
+      recordAudit({
+        workspaceId: ws.id,
+        entity: AUDIT_ENTITIES.ATTACHMENT,
+        entityId: asset.id,
+        action: AUDIT_ACTIONS.DOWNLOAD,
+        actor: user,
+        headers,
+        metadata: { nome: (asset.attributes as any)?.name ?? null, tipo: asset.mimeType },
+      });
+    const fileResponse = await serveFile(asset_id, asset.mimeType, headers.range);
     if (fileResponse) return fileResponse;
     return { id: asset.id, asset_url: `/media/${asset.asset}`, asset: asset.asset };
   })
@@ -531,16 +534,18 @@ export const assetV2Module = new Elysia({ prefix: "/assets/v2/workspaces/:slug" 
       return { detail: "Arquivo não encontrado." };
     }
     // LGPD: baixar um anexo é acesso a dado — registra quem, o quê e de onde.
-    recordAudit({
-      workspaceId: ws.id,
-      entity: AUDIT_ENTITIES.ATTACHMENT,
-      entityId: asset.id,
-      action: AUDIT_ACTIONS.DOWNLOAD,
-      actor: user,
-      headers,
-      metadata: { nome: (asset.attributes as any)?.name ?? null, tipo: asset.mimeType },
-    });
-    const fileResponse = await serveFile(asset_id, asset.mimeType);
+    // Uma vez por acesso: os pedaços seguintes do vídeo não contam de novo.
+    if (isInicioDoArquivo(headers.range))
+      recordAudit({
+        workspaceId: ws.id,
+        entity: AUDIT_ENTITIES.ATTACHMENT,
+        entityId: asset.id,
+        action: AUDIT_ACTIONS.DOWNLOAD,
+        actor: user,
+        headers,
+        metadata: { nome: (asset.attributes as any)?.name ?? null, tipo: asset.mimeType },
+      });
+    const fileResponse = await serveFile(asset_id, asset.mimeType, headers.range);
     if (fileResponse) return fileResponse;
     return { id: asset.id, asset_url: `/media/${asset.asset}`, asset: asset.asset };
   })
@@ -723,7 +728,7 @@ export const userAssetV2Module = new Elysia({ prefix: "/assets/v2/user-assets" }
     }
     // LGPD: baixar um anexo é acesso a dado — registra quem, o quê e de onde.
     // Esta rota não tem workspace no caminho; usa o do próprio arquivo.
-    if (asset.workspaceId)
+    if (asset.workspaceId && isInicioDoArquivo(headers.range))
       recordAudit({
         workspaceId: asset.workspaceId,
         entity: AUDIT_ENTITIES.ATTACHMENT,
@@ -733,7 +738,7 @@ export const userAssetV2Module = new Elysia({ prefix: "/assets/v2/user-assets" }
         headers,
         metadata: { nome: (asset.attributes as any)?.name ?? null, tipo: asset.mimeType },
       });
-    const fileResponse = await serveFile(asset_id, asset.mimeType);
+    const fileResponse = await serveFile(asset_id, asset.mimeType, headers.range);
     if (fileResponse) return fileResponse;
     return { id: asset.id, asset_url: `/media/${asset.asset}` };
   })

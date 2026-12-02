@@ -9,6 +9,7 @@ import {
   splitFilesByKind,
   resolveAttachmentView,
   resolveEditorFileKind,
+  getFileSizeLimit,
 } from "@/helpers/file-kind";
 
 const arquivo = (type: string) => ({ type });
@@ -60,5 +61,23 @@ describe("splitFilesByKind", () => {
       sameKind: [foto, outraFoto],
       otherKind: [video],
     });
+  });
+});
+
+describe("getFileSizeLimit", () => {
+  const MB = 1024 * 1024;
+
+  it("vídeo vai até 100 MB, mesmo com o limite da instância menor", () => {
+    expect(getFileSizeLimit({ type: "video/mp4" }, 5 * MB)).toBe(100 * MB);
+    expect(getFileSizeLimit({ type: "video/x-matroska" }, 5 * MB)).toBe(100 * MB);
+  });
+
+  it("limite da instância maior que 100 MB vale também para vídeo", () => {
+    expect(getFileSizeLimit({ type: "video/mp4" }, 200 * MB)).toBe(200 * MB);
+  });
+
+  it("os demais arquivos seguem o limite da instância", () => {
+    expect(getFileSizeLimit({ type: "application/pdf" }, 5 * MB)).toBe(5 * MB);
+    expect(getFileSizeLimit({ type: "" }, 5 * MB)).toBe(5 * MB);
   });
 });

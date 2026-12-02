@@ -7,6 +7,7 @@ import prisma from "@db";
 import { existsSync, mkdirSync } from "fs";
 import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
+import { buildRespostaDoArquivo } from "@utils/faixa-de-bytes";
 
 const MEDIA_ROOT = process.env.MEDIA_ROOT || path.join(process.cwd(), "media");
 if (!existsSync(MEDIA_ROOT)) {
@@ -70,13 +71,12 @@ function localPath(key: string) {
   return path.join(MEDIA_ROOT, key);
 }
 
-async function serveLocal(key: string, mimeType?: string | null): Promise<Response | null> {
+/** O arquivo no disco, sem ler o conteúdo: a resposta lê só o pedaço pedido. */
+function openLocal(key: string): FonteDoArquivo | null {
   const fp = localPath(key);
   if (!existsSync(fp)) return null;
-  const buf = await readFile(fp);
-  return new Response(buf, {
-    headers: { "Content-Type": mimeType ?? "application/octet-stream", "Cache-Control": "public, max-age=31536000" },
-  });
+  const arquivo = Bun.file(fp);
+  return { size: arquivo.size, type: null, slice: (inicio, fim) => arquivo.slice(inicio, fim) };
 }
 
 export async function saveAsset(key: string, file: Blob): Promise<void> {
@@ -90,27 +90,35 @@ export async function saveAsset(key: string, file: Blob): Promise<void> {
   await writeFile(fp, Buffer.from(await file.arrayBuffer()));
 }
 
-export async function serveAsset(key: string, mimeType?: string | null): Promise<Response | null> {
-  const client = await getClient();
-  if (client) {
-    try {
-      const f = client.file(key);
-      if (await f.exists()) {
-        const buf = await f.arrayBuffer();
-        return new Response(buf, {
-          headers: {
-            "Content-Type": mimeType ?? f.type ?? "application/octet-stream",
-            "Cache-Control": "public, max-age=31536000",
-          },
-        });
-      }
-    } catch (e) {
-      console.error("[storage] S3 read failed, falling back to local:", e);
-    }
-    // Assets uploaded before S3 was enabled still live on disk.
-    return serveLocal(key, mimeType);
+type FonteDoArquivo = { size: number; type: string | null; slice: (inicio?: number, fim?: number) => Blob };
+
+/** O arquivo no S3, quando existe lá. O tamanho vem do `stat`, sem baixar nada. */
+async function openS3(client: any, key: string): Promise<FonteDoArquivo | null> {
+  try {
+    const arquivo = client.file(key);
+    if (!(await arquivo.exists())) return null;
+    const { size, type } = await arquivo.stat();
+    return { size, type: type ?? null, slice: (inicio, fim) => arquivo.slice(inicio, fim) };
+  } catch (e) {
+    console.error("[storage] S3 read failed, falling back to local:", e);
+    return null;
   }
-  return serveLocal(key, mimeType);
+}
+
+/**
+ * Serve o arquivo, inteiro ou no pedaço pedido em `range` (cabeçalho `Range`
+ * do pedido): é o que deixa o player avançar o vídeo. Ver @utils/faixa-de-bytes.
+ */
+export async function serveAsset(
+  key: string,
+  mimeType?: string | null,
+  range?: string | null
+): Promise<Response | null> {
+  const client = await getClient();
+  // Arquivos enviados antes de ligar o S3 continuam no disco.
+  const fonte = (client ? await openS3(client, key) : null) ?? openLocal(key);
+  if (!fonte) return null;
+  return buildRespostaDoArquivo(fonte, { mimeType: mimeType ?? fonte.type ?? "application/octet-stream", range });
 }
 
 /**
