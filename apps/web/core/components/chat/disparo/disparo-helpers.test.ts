@@ -41,11 +41,14 @@ describe("rótulos", () => {
 
 describe("buildFiltrosDoEnvio", () => {
   it("só manda o filtro escolhido", () => {
-    expect(buildFiltrosDoEnvio({ entityType: null, entityId: "", projectId: "" })).toEqual({});
-    expect(buildFiltrosDoEnvio({ entityType: 0, entityId: "e1", projectId: "p1" })).toEqual({
+    expect(buildFiltrosDoEnvio({ entityType: null, entityId: "", projectId: "", contactTypeIds: [] })).toEqual({});
+    expect(
+      buildFiltrosDoEnvio({ entityType: 0, entityId: "e1", projectId: "p1", contactTypeIds: ["t1", "t2"] })
+    ).toEqual({
       entity_type: 0,
       entity_id: "e1",
       project_id: "p1",
+      contact_type_ids: ["t1", "t2"],
     });
   });
 });
@@ -68,7 +71,12 @@ describe("buildFormDaMensagem", () => {
 });
 
 describe("describeFiltros", () => {
-  const nomes = { tipos: { 1: "Câmara" }, entidades: { e1: "Prefeitura de Campo Grande" }, sistemas: { p1: "SIART" } };
+  const nomes = {
+    tipos: { 1: "Câmara" },
+    entidades: { e1: "Prefeitura de Campo Grande" },
+    sistemas: { p1: "SIART" },
+    tiposDeContato: { t1: "Prefeito", t2: "Contador" },
+  };
 
   it("sem filtro, é todo mundo", () => {
     expect(describeFiltros({}, nomes)).toBe("Todos os responsáveis");
@@ -78,6 +86,10 @@ describe("describeFiltros", () => {
     expect(describeFiltros({ entity_type: 1, entity_id: "e1", project_id: "p1" }, nomes)).toBe(
       "Câmara · Prefeitura de Campo Grande · SIART"
     );
+  });
+
+  it("lista os tipos de contato escolhidos", () => {
+    expect(describeFiltros({ contact_type_ids: ["t1", "t2"] }, nomes)).toBe("Prefeito, Contador");
   });
 });
 

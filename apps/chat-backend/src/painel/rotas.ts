@@ -12,18 +12,8 @@
  */
 
 import { Elysia } from "elysia";
-import { timingSafeEqual } from "crypto";
 import { readPainelDeAtendimento } from "@/painel/painel.service";
-
-export const SERVICE_TOKEN_HEADER = "x-service-token";
-
-export function isServiceTokenValid(recebido: string | undefined, esperado: string | undefined): boolean {
-  if (!recebido || !esperado) return false;
-  const a = Buffer.from(recebido);
-  const b = Buffer.from(esperado);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
-}
+import { refuseServicoSemCredencial } from "@/servico-interno";
 
 type Set = { status?: number | string };
 
@@ -37,16 +27,5 @@ export const painelModule = new Elysia().get(
     params: Record<string, string>;
     headers: Record<string, string | undefined>;
     set: Set;
-  }) => {
-    const esperado = process.env.CHAT_SERVICE_TOKEN?.trim();
-    if (!esperado) {
-      set.status = 503;
-      return { detail: "Integração de serviço não configurada." };
-    }
-    if (!isServiceTokenValid(headers[SERVICE_TOKEN_HEADER], esperado)) {
-      set.status = 401;
-      return { detail: "Credencial de serviço inválida." };
-    }
-    return readPainelDeAtendimento(params.slug!);
-  }
+  }) => refuseServicoSemCredencial(headers, set) ?? readPainelDeAtendimento(params.slug!)
 );

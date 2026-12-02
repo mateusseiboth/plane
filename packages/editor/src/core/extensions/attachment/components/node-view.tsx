@@ -1,12 +1,16 @@
 /**
- * Cartão do anexo. Com arquivo: nome, tamanho e link para baixar. Sem arquivo
- * (recém-inserido): o botão de envio, para quem pode editar.
+ * Cartão do anexo. Com arquivo: o nome em link para o arquivo, o tamanho e o
+ * botão de baixar; vídeo que o navegador toca aparece no player acima. Sem
+ * arquivo (recém-inserido): o botão de envio, para quem pode editar.
  */
 import { NodeViewWrapper } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/react";
 import { Download, Paperclip } from "lucide-react";
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn, convertBytesToSize } from "@plane/utils";
+import { ATTACHMENT_VIEW, resolveAttachmentView } from "@/helpers/file-kind";
+import type { AttachmentView } from "@/helpers/file-kind";
 import type { AttachmentExtensionType, TAttachmentAttributes } from "../types";
 
 export type AttachmentNodeViewProps = Omit<NodeViewProps, "extension" | "updateAttributes"> & {
@@ -15,15 +19,52 @@ export type AttachmentNodeViewProps = Omit<NodeViewProps, "extension" | "updateA
   updateAttributes: (attrs: Partial<TAttachmentAttributes>) => void;
 };
 
+/** O endereço do arquivo depende de onde ele mora (espaço ou sistema). */
+function useAssetUrl(src: string | null, getUrl: (path: string) => Promise<string>) {
+  const [url, setUrl] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!src) return;
+    let ativo = true;
+    getUrl(src)
+      .then((valor) => ativo && setUrl(valor))
+      .catch(() => ativo && setUrl(undefined));
+    return () => {
+      ativo = false;
+    };
+  }, [getUrl, src]);
+  return url;
+}
+
+type PreviewProps = { name: string; sourceUrl?: string };
+
+const PREVIEW_BY_VIEW: Record<AttachmentView, (props: PreviewProps) => ReactNode> = {
+  [ATTACHMENT_VIEW.VIDEO]: ({ name, sourceUrl }) =>
+    sourceUrl ? (
+      <video
+        controls
+        preload="metadata"
+        src={sourceUrl}
+        aria-label={name}
+        className="max-h-[480px] w-full rounded-sm bg-black"
+      >
+        {/* Vídeo enviado pelo usuário não traz legenda; a faixa vazia mantém o player acessível. */}
+        <track kind="captions" />
+      </video>
+    ) : null,
+  [ATTACHMENT_VIEW.FILE]: () => null,
+};
+
 const BYTES_POR_MB = 1024 * 1024;
 
 export function AttachmentNodeView(props: AttachmentNodeViewProps) {
   const { editor, extension, node, selected, updateAttributes } = props;
-  const { id, src, name, size } = node.attrs;
+  const { id, src, name, size, mimetype } = node.attrs;
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [downloadUrl, setDownloadUrl] = useState<string | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
+  const downloadUrl = useAssetUrl(src, extension.options.getDownloadSource);
+  const sourceUrl = useAssetUrl(src, extension.options.getSource);
+  const nome = name ?? "Arquivo";
 
   const uploadFile = useCallback(
     async (file: File) => {
@@ -62,23 +103,16 @@ export function AttachmentNodeView(props: AttachmentNodeViewProps) {
     inputRef.current?.click();
   }, [extension, id, src, uploadFile]);
 
-  // O link de download depende de onde o arquivo mora (espaço ou sistema).
-  useEffect(() => {
-    if (!src) return;
-    let ativo = true;
-    extension.options
-      .getDownloadSource(src)
-      .then((url) => ativo && setDownloadUrl(url))
-      .catch(() => ativo && setDownloadUrl(undefined));
-    return () => {
-      ativo = false;
-    };
-  }, [extension, src]);
-
   const podeEnviar = editor.isEditable && !!extension.options.upload;
+  const preview = src ? PREVIEW_BY_VIEW[resolveAttachmentView(mimetype)]({ name: nome, sourceUrl }) : null;
 
   return (
     <NodeViewWrapper>
+      {preview && (
+        <div contentEditable={false} className="not-prose mt-2">
+          {preview}
+        </div>
+      )}
       <div
         data-drag-handle
         contentEditable={false}
@@ -90,7 +124,14 @@ export function AttachmentNodeView(props: AttachmentNodeViewProps) {
         {src ? (
           <>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-14 text-primary">{name ?? "Arquivo"}</p>
+              <a
+                href={sourceUrl ?? downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block truncate text-14 text-accent-primary hover:underline"
+              >
+                {nome}
+              </a>
               {size ? <p className="text-12 text-tertiary">{convertBytesToSize(size)}</p> : null}
             </div>
             {downloadUrl && (
@@ -98,7 +139,7 @@ export function AttachmentNodeView(props: AttachmentNodeViewProps) {
                 href={downloadUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Baixar ${name ?? "arquivo"}`}
+                aria-label={`Baixar ${nome}`}
                 className="grid size-7 flex-shrink-0 place-items-center rounded-sm text-secondary hover:bg-layer-2"
               >
                 <Download className="size-4" />

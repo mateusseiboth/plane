@@ -29,6 +29,7 @@ import {
 import { useDetalheDoEnvio, useExecucoesDeDisparo } from "@/components/chat/disparo/use-disparo";
 import { useProject } from "@/hooks/store/use-project";
 import { useEntities } from "@/hooks/use-entities";
+import { useEntityContactTypes } from "@/hooks/use-entity-contacts";
 import type { ExecucaoDeDisparo } from "@/services/disparo.service";
 
 type Props = {
@@ -56,8 +57,10 @@ function useNomesDosFiltros(slug: string) {
   const sistemas = Object.fromEntries(
     (workspaceProjectIds ?? []).map((id) => [id, getProjectById(id)?.name ?? ""] as const)
   );
+  const { types } = useEntityContactTypes(slug);
   const entidades = useMemo(() => Object.fromEntries((entities ?? []).map((e) => [e.id, e.name])), [entities]);
-  return { tipos: TIPOS, entidades, sistemas };
+  const tiposDeContato = useMemo(() => Object.fromEntries(types.map((t) => [t.id, t.name])), [types]);
+  return { tipos: TIPOS, entidades, sistemas, tiposDeContato };
 }
 
 function Progresso({ execucao }: { execucao: ExecucaoDeDisparo }) {

@@ -6,6 +6,7 @@
 
 import type { AnyExtension, Extensions } from "@tiptap/core";
 // extensions
+import { ATTACHMENT_SLASH_COMMAND, AttachmentExtension } from "@/extensions/attachment";
 import { SlashCommands } from "@/extensions/slash-commands/root";
 // types
 import type { IEditorProps, TExtensions } from "@/types";
@@ -13,7 +14,9 @@ import type { IEditorProps, TExtensions } from "@/types";
 export type TRichTextEditorAdditionalExtensionsProps = Pick<
   IEditorProps,
   "disabledExtensions" | "flaggedExtensions" | "fileHandler" | "extendedEditorProps" | "slashCommandAdditionalOptions"
->;
+> & {
+  isEditable: boolean;
+};
 
 /**
  * Registry entry configuration for extensions
@@ -25,15 +28,24 @@ export type TRichTextEditorAdditionalExtensionsRegistry = {
   getExtension: (props: TRichTextEditorAdditionalExtensionsProps) => AnyExtension | undefined;
 };
 
+/** Anexo: qualquer arquivo vira link para ele; vídeo abre no player. */
+const isAttachmentEnabled = (disabledExtensions: TExtensions[]) => !disabledExtensions.includes("attachment");
+
 const extensionRegistry: TRichTextEditorAdditionalExtensionsRegistry[] = [
   {
     isEnabled: (disabledExtensions) => !disabledExtensions.includes("slash-commands"),
-    getExtension: ({ disabledExtensions, flaggedExtensions, slashCommandAdditionalOptions }) =>
+    getExtension: ({ disabledExtensions, flaggedExtensions, slashCommandAdditionalOptions = [] }) =>
       SlashCommands({
         disabledExtensions,
         flaggedExtensions,
-        additionalOptions: slashCommandAdditionalOptions,
+        additionalOptions: isAttachmentEnabled(disabledExtensions)
+          ? [...slashCommandAdditionalOptions, ATTACHMENT_SLASH_COMMAND]
+          : slashCommandAdditionalOptions,
       }),
+  },
+  {
+    isEnabled: isAttachmentEnabled,
+    getExtension: ({ fileHandler, isEditable }) => AttachmentExtension({ fileHandler, isEditable }),
   },
 ];
 

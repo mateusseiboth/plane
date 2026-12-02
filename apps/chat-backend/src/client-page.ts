@@ -314,6 +314,9 @@ html,body{height:100%;font-family:'Inter',system-ui,-apple-system,'Segoe UI',san
   background:var(--bg);color:var(--txt);outline:none;transition:border-color .15s;
 }
 .pc-field input:focus,.pc-field select:focus{border-color:var(--brand)}
+.pc-field.invalido input{border-color:#ef4444}
+.pc-erro{font-size:12px;color:#ef4444;min-height:0}
+.pc-erro:empty{display:none}
 #pc-submit{
   margin-top:4px;border:none;border-radius:14px;padding:13px 24px;
   background:linear-gradient(135deg,var(--brand),#7c3aed);
@@ -402,6 +405,18 @@ html,body{height:100%;font-family:'Inter',system-ui,-apple-system,'Segoe UI',san
     <div class="pc-field">
       <label for="pc-name">Seu nome</label>
       <input id="pc-name" type="text" placeholder="Como podemos te chamar?" autocomplete="name" />
+    </div>
+
+    <div class="pc-field" id="pc-email-field">
+      <label for="pc-email">E-mail</label>
+      <input id="pc-email" type="email" placeholder="seu@email.com.br" autocomplete="email" />
+      <span class="pc-erro" id="pc-email-erro"></span>
+    </div>
+
+    <div class="pc-field" id="pc-phone-field">
+      <label for="pc-phone">Telefone de contato</label>
+      <input id="pc-phone" type="tel" placeholder="(67) 99999-0000" autocomplete="tel" />
+      <span class="pc-erro" id="pc-phone-erro"></span>
     </div>
 
     <div class="pc-field" id="pc-project-field">
@@ -821,11 +836,13 @@ $("rating-submit").onclick = async () => {
 };
 $("rating-skip").onclick = () => showDone();
 
-// ── Pre-chat (native): collect name + system (project) ─────────────────────
-// URL pre-fills any of these: ?name=, ?system=<project identifier> | ?project=<id>.
+// ── Pre-chat (native): collect name + e-mail + phone + system (project) ─────
+// URL pre-fills any of these: ?name=, ?email=, ?phone=, ?system=<project identifier> | ?project=<id>.
 // Quem atende NÃO se escolhe aqui: toda conversa entra na fila.
 const PREFILL = {
   name: params.get("name") || "",
+  email: params.get("email") || "",
+  phone: params.get("phone") || "",
   system: params.get("system") || "",   // project identifier (e.g. SIART)
   project: params.get("project") || "", // project uuid (alternative to system)
 };
@@ -858,6 +875,8 @@ async function showPrechat() {
   $("footer").style.display = "none";
   $("ended").style.display = "none";
   $("pc-name").value = PREFILL.name;
+  $("pc-email").value = PREFILL.email;
+  $("pc-phone").value = PREFILL.phone;
 
   // Systems = Plane projects.
   try {
@@ -889,10 +908,37 @@ function syncUrl(name, sel) {
   } catch { /* non-blocking */ }
 }
 
+// E-mail e telefone: o servidor valida o formato e devolve { errors: [{ path, message }] }.
+const CAMPOS_DE_CONTATO = { email: "Informe o e-mail.", phone: "Informe o telefone." };
+function showErroDoCampo(path, message) {
+  const campo = $("pc-" + path + "-field");
+  if (!campo) return;
+  campo.classList.toggle("invalido", Boolean(message));
+  $("pc-" + path + "-erro").textContent = message || "";
+}
+function findErrosDoContato(contato) {
+  return Object.keys(CAMPOS_DE_CONTATO)
+    .filter((path) => !contato[path])
+    .map((path) => ({ path, message: CAMPOS_DE_CONTATO[path] }));
+}
+function showErrosDoContato(errors) {
+  Object.keys(CAMPOS_DE_CONTATO).forEach((path) => showErroDoCampo(path, ""));
+  errors.forEach((e) => showErroDoCampo(e.path, e.message));
+  const primeiro = errors.find((e) => $("pc-" + e.path));
+  if (primeiro) $("pc-" + primeiro.path).focus();
+}
+async function readErrosDaResposta(res) {
+  try { return (await res.json()).errors || []; } catch { return []; }
+}
+
 $("pc-submit").onclick = async () => {
   const name = $("pc-name").value.trim();
+  const contato = { email: $("pc-email").value.trim(), phone: $("pc-phone").value.trim() };
   const sel = $("pc-project");
   const projectId = sel ? sel.value : "";
+  const faltando = findErrosDoContato(contato);
+  showErrosDoContato(faltando);
+  if (faltando.length) return;
   if ($("pc-project-field").style.display !== "none" && !projectId) {
     sel.focus();
     sel.style.borderColor = "#ef4444";
@@ -907,10 +953,20 @@ $("pc-submit").onclick = async () => {
         workspace_id: WORKSPACE,
         browser_id: browserId(),
         name: name || null,
+        email: contato.email,
+        phone: contato.phone,
         project_id: projectId || null,
         client_info: readClientInfo(),
       }),
     });
+    if (res.status === 400) {
+      const errors = await readErrosDaResposta(res);
+      if (errors.length) {
+        $("pc-submit").disabled = false;
+        showErrosDoContato(errors);
+        return;
+      }
+    }
     if (!res.ok) throw new Error("Falha ao iniciar sessão (" + res.status + ")");
     const data = await res.json();
     syncUrl(name, sel);

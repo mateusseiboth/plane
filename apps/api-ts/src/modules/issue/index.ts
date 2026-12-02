@@ -23,7 +23,7 @@ import {
 } from "@utils/permission-checks";
 import { campoDeAtividade, pontoDoProjeto, type PontoDeEstimativa } from "@utils/estimate";
 import { resolverOrdenacao } from "@utils/issue-order";
-import { acompanharSolicitacao } from "@utils/atendimento-da-solicitacao";
+import { onEtapaDoChamadoAlterada } from "@utils/etapa-do-chamado";
 import { replicateToLinkedIntakes } from "@utils/intake-replication";
 import { notifyStateChange } from "@utils/notifications";
 import { publishRealtime } from "@utils/realtime";
@@ -553,15 +553,16 @@ export const issueModule = new Elysia({ prefix: "/workspaces/:slug/projects/:pro
       }
 
       // A solicitação que originou o chamado fecha junto com ele — e reabre se
-      // o chamado voltar. Ver @utils/atendimento-da-solicitacao.
+      // o chamado voltar —, e o atendimento do chat que o abriu é encerrado.
+      // Ver @utils/etapa-do-chamado.
       if (targetState) {
-        await acompanharSolicitacao({
+        await onEtapaDoChamadoAlterada({
           issueId: issue_id,
           grupo: targetState.group,
           autorId: user.id,
           workspaceId: ws.id,
           projectId: project_id,
-        }).catch((e) => console.error("[acompanharSolicitacao]", e));
+        }).catch((e) => console.error("[onEtapaDoChamadoAlterada]", e));
       }
 
       // Andou de etapa: avisa quem tem de agir agora. Falhar aqui não pode

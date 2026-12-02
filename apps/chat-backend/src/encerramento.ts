@@ -58,6 +58,7 @@ type Sessao = {
   workspaceId: string;
   contactId: string | null;
   clientPhone: string | null;
+  clientEmail: string | null;
   entityContactId: string | null;
   entityId: string | null;
   projectId: string | null;
@@ -72,6 +73,7 @@ async function readSessao(sessionId: string): Promise<Sessao> {
       workspaceId: true,
       contactId: true,
       clientPhone: true,
+      clientEmail: true,
       entityContactId: true,
       entityId: true,
       projectId: true,
@@ -107,7 +109,8 @@ async function saveResponsavelDaSessao(
     {
       id: cadastro.contact_id ?? sessao.entityContactId ?? null,
       name: cadastro.name ?? null,
-      email: cadastro.email ?? null,
+      // O contato que o cliente informou no pré-chat completa o cadastro.
+      email: cadastro.email ?? sessao.clientEmail ?? null,
       phone: cadastro.phone ?? sessao.clientPhone ?? null,
       entityId: cadastro.entity_id ?? null,
       typeId: cadastro.type_id ?? null,

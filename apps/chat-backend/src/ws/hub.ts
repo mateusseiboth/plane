@@ -57,6 +57,20 @@ export function attachSession(id: string, sessionId: string) {
   addIndex(bySession, sessionId, id);
 }
 
+/**
+ * Desliga da conversa os sockets desta pessoa: quem deixou de enxergá-la
+ * (transferiu sem `chat.ver_todas`) não recebe mais nada dela. O socket continua
+ * vivo para o resto (lista, presença, outras conversas).
+ */
+export function detachUserFromSession(userId: string, sessionId: string) {
+  for (const id of byUser.get(userId) ?? []) {
+    const rec = sockets.get(id);
+    if (rec?.sessionId !== sessionId) continue;
+    removeIndex(bySession, sessionId, id);
+    rec.sessionId = undefined;
+  }
+}
+
 export function unregister(id: string) {
   const rec = sockets.get(id);
   if (!rec) return;

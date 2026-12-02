@@ -11,7 +11,8 @@ import { observer } from "mobx-react";
 // plane imports
 import type { EditorRefApi } from "@plane/editor";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
+import { Button } from "@plane/propel/button";
+import { EModalPosition, EModalWidth, ModalCore, ToggleSwitch } from "@plane/ui";
 import { copyTextToClipboard } from "@plane/utils";
 // components
 import { SelectPesquisavel } from "@/components/common/select-pesquisavel";
@@ -56,9 +57,6 @@ type Props = {
   onConfirmar: (pedido: PedidoDeSolicitacao) => void;
   onCancelar: () => void;
 };
-
-const CAIXA =
-  "w-full rounded-md border border-subtle bg-surface-2 px-3 py-2 text-13 text-primary outline-none focus:border-accent-strong";
 
 const ROTULO = "mb-1 block text-12 font-medium text-secondary";
 
@@ -121,8 +119,9 @@ function ConfirmacaoDaAbertura(props: {
 
 /**
  * O modal de abrir solicitação: o mesmo pela conversa do chat e pelo botão
- * "Nova solicitação" de quem só abre solicitação. Sistema, título, módulo,
- * entidade, complemento em texto rico e "cliente parado" (prioridade urgente).
+ * "Nova solicitação" de quem só abre solicitação, no formato do modal de criar
+ * chamado: sistema, módulo e entidade lado a lado, título, complemento em texto
+ * rico e "cliente parado" (prioridade urgente).
  * Quem envia é quem abriu o modal (ver `useAcoesDaConversa` e
  * `useSolicitacaoAvulsa`).
  */
@@ -176,7 +175,7 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
   return (
     // ModalCore abre num portal, fora da barra lateral: um `fixed` montado
     // dentro dela ficava preso ao painel, encolhido embaixo do botão.
-    <ModalCore isOpen handleClose={onCancelar} position={EModalPosition.CENTER} width={EModalWidth.LG}>
+    <ModalCore isOpen handleClose={onCancelar} position={EModalPosition.CENTER} width={EModalWidth.XXXXL}>
       {confirmacao ? (
         <ConfirmacaoDaAbertura
           confirmacao={confirmacao}
@@ -184,115 +183,123 @@ export const ModalDeSolicitacao = observer(function ModalDeSolicitacao(props: Pr
           onFechar={onCancelar}
         />
       ) : (
-        <div className="p-5" onKeyDown={(e) => e.key === "Escape" && onCancelar()}>
-          <h2 className="text-15 font-semibold text-primary">{titulo}</h2>
-          {aviso && <p className="mt-1 text-12 text-secondary">{aviso}</p>}
-          <p className="mt-2 rounded-md bg-layer-1 px-3 py-2 text-12 text-secondary">{ORIENTACAO_DA_ABERTURA}</p>
+        <div className="flex flex-col" onKeyDown={(e) => e.key === "Escape" && onCancelar()}>
+          <div className="rounded-t-lg bg-surface-1 p-5 pb-3">
+            <h3 className="pb-2 text-h4-medium text-secondary">{titulo}</h3>
+            {aviso && <p className="mb-2 text-12 text-secondary">{aviso}</p>}
+            <p className="mb-3 rounded-md bg-layer-1 px-3 py-2 text-12 text-secondary">{ORIENTACAO_DA_ABERTURA}</p>
 
-          <div className="mt-4 space-y-4">
-            <div>
-              <p className={ROTULO}>Sistema</p>
-              <SelectPesquisavel
-                value={formulario.projectId}
-                onChange={(projectId) => change({ projectId, moduloId: "" })}
-                opcoes={projetos}
-                placeholder="Selecione o sistema"
-                searchPlaceholder="Buscar sistema"
-              />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="min-w-0">
+                <p className={ROTULO}>Sistema</p>
+                <SelectPesquisavel
+                  value={formulario.projectId}
+                  onChange={(projectId) => change({ projectId, moduloId: "" })}
+                  opcoes={projetos}
+                  placeholder="Selecione o sistema"
+                  searchPlaceholder="Buscar sistema"
+                />
+              </div>
+              <div className="min-w-0">
+                {/* O "caminho do menu" do legado: em que parte do sistema o problema acontece. */}
+                <p className={ROTULO}>Módulo (menu onde acontece)</p>
+                <SelectPesquisavel
+                  value={formulario.moduloId}
+                  onChange={(moduloId) => change({ moduloId })}
+                  opcoes={modulos}
+                  opcaoVazia={{ value: "", label: "Nenhum" }}
+                  placeholder="Escolha o menu"
+                  searchPlaceholder="Buscar módulo"
+                  disabled={!formulario.projectId}
+                />
+                <ErroDoCampoDaTela mensagem={erroDe("module_id")} />
+              </div>
+              <div className="min-w-0">
+                <p className={ROTULO}>Entidade</p>
+                <SelectPesquisavel
+                  value={formulario.entidadeId}
+                  onChange={(entidadeId) => change({ entidadeId })}
+                  opcoes={(entities ?? []).map((e) => ({ value: e.id, label: e.name }))}
+                  placeholder="Selecione a entidade"
+                  searchPlaceholder="Buscar entidade"
+                />
+                <ErroDoCampoDaTela mensagem={erroDe("entity_id")} />
+              </div>
             </div>
 
-            <div>
-              <p className={ROTULO}>Título</p>
-              <input
-                value={formulario.titulo}
-                onChange={(e) => change({ titulo: e.target.value })}
-                maxLength={250}
-                className={CAIXA}
-              />
-            </div>
+            <input
+              value={formulario.titulo}
+              onChange={(e) => change({ titulo: e.target.value })}
+              maxLength={250}
+              placeholder="Título"
+              aria-label="Título"
+              className="mt-4 w-full rounded-md border-[0.5px] border-subtle bg-transparent px-3 py-2 text-body-sm-regular text-primary outline-none placeholder:text-placeholder focus:border-accent-strong"
+            />
+          </div>
 
-            <div>
-              {/* O "caminho do menu" do legado: em que parte do sistema o problema acontece. */}
-              <p className={ROTULO}>Módulo (menu do sistema onde acontece)</p>
-              <SelectPesquisavel
-                value={formulario.moduloId}
-                onChange={(moduloId) => change({ moduloId })}
-                opcoes={modulos}
-                opcaoVazia={{ value: "", label: "Nenhum" }}
-                placeholder="Escolha o menu"
-                searchPlaceholder="Buscar módulo"
-                disabled={!formulario.projectId}
-              />
-              <ErroDoCampoDaTela mensagem={erroDe("module_id")} />
-            </div>
-
-            <div>
-              <p className={ROTULO}>Entidade</p>
-              <SelectPesquisavel
-                value={formulario.entidadeId}
-                onChange={(entidadeId) => change({ entidadeId })}
-                opcoes={(entities ?? []).map((e) => ({ value: e.id, label: e.name }))}
-                placeholder="Selecione a entidade"
-                searchPlaceholder="Buscar entidade"
-              />
-              <ErroDoCampoDaTela mensagem={erroDe("entity_id")} />
-            </div>
-
-            <div>
-              <p className={ROTULO}>{isDescricaoObrigatoria ? "Descrição do problema" : "Complemento"}</p>
-              <RichTextEditor
-                editable
-                id="complemento-da-solicitacao"
-                ref={editorRef}
-                initialValue="<p></p>"
-                workspaceSlug={workspaceSlug}
-                workspaceId={currentWorkspace?.id ?? ""}
-                projectId={formulario.projectId || undefined}
-                dragDropEnabled={false}
-                disabledExtensions={[...EXTENSOES_SEM_ARQUIVO]}
-                onChange={(_json: object, html: string) => change({ complementoHtml: html })}
-                placeholder={isDescricaoObrigatoria ? "O que o cliente fez e a mensagem de erro" : "Opcional"}
-                searchMentionCallback={async (payload) =>
-                  await workspaceService.searchEntity(workspaceSlug, { ...payload, project_id: formulario.projectId })
-                }
-                uploadFile={uploadImagem}
-                duplicateFile={duplicateImagem}
-                containerClassName="min-h-[96px] rounded-md border border-subtle bg-surface-2"
-              />
-              <ErroDoCampoDaTela mensagem={erroDe("description_html")} />
-            </div>
+          <div className="space-y-3 bg-surface-1 px-5 pb-4">
+            <RichTextEditor
+              editable
+              id="complemento-da-solicitacao"
+              ref={editorRef}
+              initialValue="<p></p>"
+              workspaceSlug={workspaceSlug}
+              workspaceId={currentWorkspace?.id ?? ""}
+              projectId={formulario.projectId || undefined}
+              dragDropEnabled={false}
+              disabledExtensions={[...EXTENSOES_SEM_ARQUIVO]}
+              onChange={(_json: object, html: string) => change({ complementoHtml: html })}
+              placeholder={
+                isDescricaoObrigatoria
+                  ? "Descrição do problema: o que o cliente fez e a mensagem de erro"
+                  : "Complemento (opcional)"
+              }
+              searchMentionCallback={async (payload) =>
+                await workspaceService.searchEntity(workspaceSlug, { ...payload, project_id: formulario.projectId })
+              }
+              uploadFile={uploadImagem}
+              duplicateFile={duplicateImagem}
+              containerClassName="min-h-[160px] rounded-md border-[0.5px] border-subtle px-3 py-2"
+            />
+            <ErroDoCampoDaTela mensagem={erroDe("description_html")} />
 
             <BlocoDaWiki
               workspaceSlug={workspaceSlug}
               texto={buildTextoDaBuscaNaWiki(formulario.titulo, formulario.complementoHtml)}
               projectId={formulario.projectId || undefined}
             />
-
-            <label className="flex items-center gap-2 text-13 text-primary">
-              <input
-                type="checkbox"
-                checked={formulario.clienteParado}
-                onChange={(e) => change({ clienteParado: e.target.checked })}
-              />
-              Cliente parado (prioridade urgente)
-            </label>
           </div>
 
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="flex items-center justify-between gap-4 rounded-b-lg border-t-[0.5px] border-subtle bg-surface-1 px-5 py-3">
             <button
-              onClick={onCancelar}
-              className="rounded-md border border-subtle px-3 py-1.5 text-13 text-secondary hover:bg-layer-1"
+              type="button"
+              onClick={() => change({ clienteParado: !formulario.clienteParado })}
+              className="inline-flex items-center gap-1.5"
             >
-              Cancelar
+              <ToggleSwitch value={formulario.clienteParado} onChange={() => {}} size="sm" />
+              <span
+                className={
+                  formulario.clienteParado ? "text-13 font-medium text-danger-primary" : "text-13 text-secondary"
+                }
+              >
+                Cliente parado (prioridade urgente)
+              </span>
             </button>
-            <button
-              onClick={() => onConfirmar(buildPedidoDaSolicitacao(formulario))}
-              disabled={Boolean(pendencia) || enviando}
-              title={pendencia ?? rotuloDoEnvio}
-              className="rounded-md bg-accent-primary px-3 py-1.5 text-13 text-on-color disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {enviando ? "Enviando…" : rotuloDoEnvio}
-            </button>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="lg" onClick={onCancelar}>
+                Cancelar
+              </Button>
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => onConfirmar(buildPedidoDaSolicitacao(formulario))}
+                disabled={Boolean(pendencia) || enviando}
+                loading={enviando}
+                title={pendencia ?? rotuloDoEnvio}
+              >
+                {enviando ? "Enviando…" : rotuloDoEnvio}
+              </Button>
+            </div>
           </div>
         </div>
       )}

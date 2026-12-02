@@ -14,6 +14,8 @@ import { groupErrosPorCampo } from "@/components/chat/ligacoes/ligacao-helpers";
 import { FILTROS_VAZIOS, buildFiltrosDoEnvio, type EstadoDosFiltros } from "@/components/chat/disparo/disparo-helpers";
 import { BOTAO, ERRO_DO_CAMPO, ROTULO, toastErro, toastSucesso } from "@/components/chat/disparo/estilos";
 import { useDisparoApi, useMensagensDeDisparo, usePreviaDoEnvio } from "@/components/chat/disparo/use-disparo";
+import { SeletorDeTiposDeContato } from "@/components/chat/disparo/seletor-de-tipos-de-contato";
+import { CartaoDoChat } from "@/components/chat/cartao-do-chat";
 import { useProject } from "@/hooks/store/use-project";
 import { useEntities } from "@/hooks/use-entities";
 import type { ErroDoDisparo } from "@/services/disparo.service";
@@ -31,8 +33,9 @@ function Previa({ slug, apiUrl, filtros }: { slug: string; apiUrl: string; filtr
   if (isLoading) return <p className="text-13 text-tertiary">Contando destinatários…</p>;
   if (error || !data) return <p className="text-13 text-danger-primary">Não foi possível contar os destinatários.</p>;
   return (
-    <div className="rounded-md border border-subtle bg-layer-1 p-3 text-13">
-      <p className="font-semibold text-primary">{data.total} destinatário(s)</p>
+    <div className="shadow-sm flex flex-col gap-1 rounded-xl border border-subtle bg-surface-1 p-5">
+      <span className="text-12 font-medium text-secondary">Destinatários</span>
+      <span className="text-28 leading-none font-semibold text-primary">{data.total}</span>
       <p className="text-12 text-tertiary">
         {data.without_telefone} sem telefone válido e {data.repetidos} número(s) repetido(s) ficaram de fora.
       </p>
@@ -84,53 +87,70 @@ export const AbaEnviar = observer(function AbaEnviar({ slug, apiUrl, mensagemId,
   };
 
   return (
-    <div className="max-w-xl space-y-4">
-      <div>
-        <span className={ROTULO}>Mensagem</span>
-        <SelectPesquisavel
-          value={mensagemId}
-          onChange={onMensagemChange}
-          opcoes={opcoesDeMensagem}
-          placeholder="Escolha a mensagem"
-          searchable
-        />
-      </div>
-      <div>
-        <span className={ROTULO}>Tipo de entidade</span>
-        <SelectPesquisavel<number | null>
-          value={filtros.entityType}
-          onChange={(v) => update({ entityType: v, entityId: "" })}
-          opcoes={ENTITY_TYPES}
-          opcaoVazia={{ value: null, label: "Todos os tipos" }}
-        />
-        {erros.entity_type && <p className={ERRO_DO_CAMPO}>{erros.entity_type}</p>}
-      </div>
-      <div>
-        <span className={ROTULO}>Entidade</span>
-        <SelectPesquisavel
-          value={filtros.entityId}
-          onChange={(v) => update({ entityId: v })}
-          opcoes={opcoesDeEntidade}
-          opcaoVazia={{ value: "", label: "Todas as entidades" }}
-          searchable
-        />
-        {erros.entity_id && <p className={ERRO_DO_CAMPO}>{erros.entity_id}</p>}
-      </div>
-      <div>
-        <span className={ROTULO}>Sistema</span>
-        <SelectPesquisavel
-          value={filtros.projectId}
-          onChange={(v) => update({ projectId: v })}
-          opcoes={opcoesDeSistema}
-          opcaoVazia={{ value: "", label: "Todos os sistemas" }}
-          searchable
-        />
-        {erros.project_id && <p className={ERRO_DO_CAMPO}>{erros.project_id}</p>}
-      </div>
-      <Previa slug={slug} apiUrl={apiUrl} filtros={filtros} />
-      <button onClick={() => void onSend()} disabled={!mensagem || enviando} className={BOTAO}>
-        Enviar
-      </button>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <CartaoDoChat titulo="Enviar mensagem" descricao="Escolha a mensagem e filtre quem vai receber.">
+        <div className="flex flex-col gap-4">
+          <div>
+            <span className={ROTULO}>Mensagem</span>
+            <SelectPesquisavel
+              value={mensagemId}
+              onChange={onMensagemChange}
+              opcoes={opcoesDeMensagem}
+              placeholder="Escolha a mensagem"
+              searchable
+            />
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            <div>
+              <span className={ROTULO}>Tipo de entidade</span>
+              <SelectPesquisavel<number | null>
+                value={filtros.entityType}
+                onChange={(v) => update({ entityType: v, entityId: "" })}
+                opcoes={ENTITY_TYPES}
+                opcaoVazia={{ value: null, label: "Todos os tipos" }}
+              />
+              {erros.entity_type && <p className={ERRO_DO_CAMPO}>{erros.entity_type}</p>}
+            </div>
+            <div>
+              <span className={ROTULO}>Entidade</span>
+              <SelectPesquisavel
+                value={filtros.entityId}
+                onChange={(v) => update({ entityId: v })}
+                opcoes={opcoesDeEntidade}
+                opcaoVazia={{ value: "", label: "Todas as entidades" }}
+                searchable
+              />
+              {erros.entity_id && <p className={ERRO_DO_CAMPO}>{erros.entity_id}</p>}
+            </div>
+            <div>
+              <span className={ROTULO}>Sistema</span>
+              <SelectPesquisavel
+                value={filtros.projectId}
+                onChange={(v) => update({ projectId: v })}
+                opcoes={opcoesDeSistema}
+                opcaoVazia={{ value: "", label: "Todos os sistemas" }}
+                searchable
+              />
+              {erros.project_id && <p className={ERRO_DO_CAMPO}>{erros.project_id}</p>}
+            </div>
+          </div>
+          <div>
+            <span className={ROTULO}>Tipos de contato</span>
+            <SeletorDeTiposDeContato
+              slug={slug}
+              value={filtros.contactTypeIds}
+              onChange={(ids) => update({ contactTypeIds: ids })}
+              error={erros.contact_type_ids}
+            />
+          </div>
+        </div>
+      </CartaoDoChat>
+      <aside className="flex flex-col gap-3 lg:sticky lg:top-0 lg:self-start">
+        <Previa slug={slug} apiUrl={apiUrl} filtros={filtros} />
+        <button onClick={() => void onSend()} disabled={!mensagem || enviando} className={`${BOTAO} w-full`}>
+          Enviar mensagem
+        </button>
+      </aside>
     </div>
   );
 });

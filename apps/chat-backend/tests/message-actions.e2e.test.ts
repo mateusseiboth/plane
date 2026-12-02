@@ -38,7 +38,9 @@ let sessionId: string;
 /** Coloca a conversa em atendimento (atendente atribuído) para os testes. */
 async function openActiveSession() {
   await sendWhatsAppText(workspace, phone, "oi");
-  const session = await waitUntil(() => prisma.chatSession.findFirst({ where: { workspaceId: workspace, clientPhone: phone } }));
+  const session = await waitUntil(() =>
+    prisma.chatSession.findFirst({ where: { workspaceId: workspace, clientPhone: phone } })
+  );
   await prisma.chatSession.update({ where: { id: session!.id }, data: { botState: "done" } });
   attendant.send({ type: "agent.open", session_id: session!.id });
   attendant.send({ type: "agent.assign", session_id: session!.id });
@@ -152,7 +154,13 @@ describe("cliente (widget nativo)", () => {
     const res = await fetch(`${CHAT_URL}/sessions/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ workspace_id: workspace, browser_id: crypto.randomUUID(), name: "Cliente Nativo" }),
+      body: JSON.stringify({
+        workspace_id: workspace,
+        browser_id: crypto.randomUUID(),
+        name: "Cliente Nativo",
+        email: "cliente@nativo.com.br",
+        phone: "67999990000",
+      }),
     });
     expect(res.ok).toBe(true);
     const created = (await res.json()) as { session: { id: string }; token: string };
@@ -176,7 +184,9 @@ describe("cliente (widget nativo)", () => {
 
     ws.send(JSON.stringify({ type: "client.message", text: "mensagem do cliente" }));
     const own = await waitUntil(() =>
-      prisma.chatMessage.findFirst({ where: { sessionId: created.session.id, sender: "client", text: "mensagem do cliente" } })
+      prisma.chatMessage.findFirst({
+        where: { sessionId: created.session.id, sender: "client", text: "mensagem do cliente" },
+      })
     );
     expect(own).not.toBeNull();
 
