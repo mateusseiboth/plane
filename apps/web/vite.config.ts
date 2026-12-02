@@ -70,8 +70,12 @@ const buildProxyDaDemo = (): Record<string, ProxyOptions> | undefined => {
     "/chat-api": { ...repasse, target: chat, rewrite: (p: string) => p.replace(/^\/chat-api/, "") },
     "/chat-ws": { ...repasse, target: chat, ws: true, rewrite: (p: string) => p.replace(/^\/chat-ws/, "/ws") },
   };
+  // Na instância o nginx reescreve /api/* para /api/v1/*; a stack local não tem nginx.
+  const api: ProxyOptions = chat
+    ? { ...repasse, rewrite: (p: string) => p.replace(/^\/api\/(?!v1\/)/, "/api/v1/") }
+    : repasse;
   return {
-    "/api": repasse,
+    "/api": api,
     "/auth": repasse,
     ...(chatLocal || { "/chat-api": repasse, "/chat-ws": { ...repasse, ws: true } }),
   };
