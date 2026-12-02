@@ -72,6 +72,7 @@ export async function findContatos(slug: string, filtros: FiltrosDoDisparo): Pro
        AND (${filtros.projectId}::text IS NULL OR EXISTS (
              SELECT 1 FROM entity_contact_projects ecp
               WHERE ecp.contact_id = ec.id AND ecp.project_id::text = ${filtros.projectId}::text))
+       AND (cardinality(${filtros.contactTypeIds}::text[]) = 0 OR ec.type_id::text = ANY(${filtros.contactTypeIds}::text[]))
      ORDER BY ec.created_at ASC, ec.id ASC`) as ContatoDoDisparo[];
 }
 

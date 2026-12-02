@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 // helpers
 import type { EFileError } from "@/helpers/file";
 import { isFileValid } from "@/helpers/file";
+import { splitFilesByKind } from "@/helpers/file-kind";
 // plugins
 import { insertFilesSafely } from "@/plugins/drop";
 // types
@@ -167,29 +168,15 @@ type TMultipleFileArgs = {
   uploader: (file: File) => Promise<void>;
 };
 
-// Upload the first file and insert the remaining ones for uploading multiple files
+// Upload the first file and insert the remaining ones for uploading multiple files.
+// Files of another kind (a video dropped on an image block) become their own block.
 export const uploadFirstFileAndInsertRemaining = async (args: TMultipleFileArgs) => {
   const { editor, filesList, pos, type, uploader } = args;
-  const filesArray = Array.from(filesList);
-  if (filesArray.length === 0) {
-    console.error("No files found to upload.");
-    return;
-  }
-
-  // Upload the first file
-  const firstFile = filesArray[0];
-  uploader(firstFile);
-  // Insert the remaining files
-  const remainingFiles = filesArray.slice(1);
-  if (remainingFiles.length > 0) {
-    const docSize = editor.state.doc.content.size;
-    const posOfNextFileToBeInserted = Math.min(pos + 1, docSize);
-    insertFilesSafely({
-      editor,
-      files: remainingFiles,
-      initialPos: posOfNextFileToBeInserted,
-      event: "drop",
-      type,
-    });
-  }
+  const { sameKind, otherKind } = splitFilesByKind(Array.from(filesList), type);
+  const [firstFile, ...remainingFiles] = sameKind;
+  if (firstFile) void uploader(firstFile);
+  const nextPos = Math.min(pos + 1, editor.state.doc.content.size);
+  if (remainingFiles.length > 0)
+    void insertFilesSafely({ editor, files: remainingFiles, initialPos: nextPos, event: "drop", type });
+  if (otherKind.length > 0) void insertFilesSafely({ editor, files: otherKind, initialPos: nextPos, event: "drop" });
 };

@@ -28,6 +28,7 @@ export function AttachmentExtension(props: Props) {
       return {
         ...this.parent?.(),
         getDownloadSource: fileHandler.getAssetDownloadSrc,
+        getSource: fileHandler.getAssetSrc,
         upload: "upload" in fileHandler ? fileHandler.upload : undefined,
       };
     },

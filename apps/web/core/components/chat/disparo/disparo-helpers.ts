@@ -45,14 +45,21 @@ export const COR_DO_ITEM: Record<string, string> = {
   cancelado: "text-tertiary",
 };
 
-export type EstadoDosFiltros = { entityType: number | null; entityId: string; projectId: string };
+export type EstadoDosFiltros = {
+  entityType: number | null;
+  entityId: string;
+  projectId: string;
+  /** Tipos de responsável que recebem (Prefeito, Contador…); vazio = todos. */
+  contactTypeIds: string[];
+};
 
-export const FILTROS_VAZIOS: EstadoDosFiltros = { entityType: null, entityId: "", projectId: "" };
+export const FILTROS_VAZIOS: EstadoDosFiltros = { entityType: null, entityId: "", projectId: "", contactTypeIds: [] };
 
 export const buildFiltrosDoEnvio = (estado: EstadoDosFiltros): FiltrosDoEnvio => ({
   ...(estado.entityType !== null ? { entity_type: estado.entityType } : {}),
   ...(estado.entityId ? { entity_id: estado.entityId } : {}),
   ...(estado.projectId ? { project_id: estado.projectId } : {}),
+  ...(estado.contactTypeIds.length ? { contact_type_ids: estado.contactTypeIds } : {}),
 });
 
 type DadosDoFormulario = { titulo: string; texto: string; arquivo: File | null; removerArquivo: boolean };
@@ -70,15 +77,25 @@ type NomesDosFiltros = {
   tipos: Record<number, string>;
   entidades: Record<string, string>;
   sistemas: Record<string, string>;
+  tiposDeContato?: Record<string, string>;
 };
 
-type FiltrosGravados = { entity_type?: number | null; entity_id?: string | null; project_id?: string | null };
+type FiltrosGravados = {
+  entity_type?: number | null;
+  entity_id?: string | null;
+  project_id?: string | null;
+  contact_type_ids?: string[] | null;
+};
+
+const describeTiposDeContato = (ids: string[] | null | undefined, nomes: Record<string, string> = {}) =>
+  ids?.length ? ids.map((id) => nomes[id] ?? "Tipo de contato").join(", ") : null;
 
 export function describeFiltros(filtros: FiltrosGravados, nomes: NomesDosFiltros): string {
   const partes = [
     filtros.entity_type != null ? (nomes.tipos[filtros.entity_type] ?? `Tipo ${filtros.entity_type}`) : null,
     filtros.entity_id ? (nomes.entidades[filtros.entity_id] ?? "Entidade") : null,
     filtros.project_id ? (nomes.sistemas[filtros.project_id] ?? "Sistema") : null,
+    describeTiposDeContato(filtros.contact_type_ids, nomes.tiposDeContato),
   ].filter((p): p is string => !!p);
   return partes.length ? partes.join(" · ") : "Todos os responsáveis";
 }

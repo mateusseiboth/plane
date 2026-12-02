@@ -109,7 +109,13 @@ export function readRitmo(body: unknown): Resultado<number> {
 
 // ── Filtros ───────────────────────────────────────────────────────────────────
 
-export type FiltrosDoDisparo = { entityType: number | null; entityId: string | null; projectId: string | null };
+export type FiltrosDoDisparo = {
+  entityType: number | null;
+  entityId: string | null;
+  projectId: string | null;
+  /** Tipos de responsável (Prefeito, Contador…) que recebem; vazio = todos. */
+  contactTypeIds: string[];
+};
 
 /** Tipos de entidade do SAC (0 Prefeitura … 7 Consórcio), os mesmos do cadastro. */
 const TIPO_DE_ENTIDADE_MAX = 7;
@@ -125,17 +131,31 @@ const readUuidOpcional = (valor: unknown): string | null | undefined => {
   return isUuid(valor) ? valor : undefined;
 };
 
+/** Lista de tipos de contato; `undefined` quando algum não é um id válido. */
+const readTiposDeContato = (valor: unknown): string[] | undefined => {
+  if (isBlank(valor)) return [];
+  if (!Array.isArray(valor) || !valor.every(isUuid)) return undefined;
+  return [...new Set(valor as string[])];
+};
+
 export function readFiltros(body: unknown): Resultado<FiltrosDoDisparo> {
   const b = asCorpo(body);
   const entityType = readTipoDeEntidade(b.entity_type);
   const entityId = readUuidOpcional(b.entity_id);
   const projectId = readUuidOpcional(b.project_id);
+  const contactTypeIds = readTiposDeContato(b.contact_type_ids);
   const errors = [
     entityType === undefined ? erro("entity_type", "Tipo de entidade inválido.") : null,
     entityId === undefined ? erro("entity_id", "Entidade inválida.") : null,
     projectId === undefined ? erro("project_id", "Sistema inválido.") : null,
+    contactTypeIds === undefined ? erro("contact_type_ids", "Tipo de contato inválido.") : null,
   ].filter((e): e is CampoComErro => e !== null);
-  return finish(errors, () => ({ entityType: entityType!, entityId: entityId!, projectId: projectId! }));
+  return finish(errors, () => ({
+    entityType: entityType!,
+    entityId: entityId!,
+    projectId: projectId!,
+    contactTypeIds: contactTypeIds!,
+  }));
 }
 
 // ── Mensagem e arquivo ────────────────────────────────────────────────────────

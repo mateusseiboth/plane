@@ -21,51 +21,14 @@ import { useEntityContactTypes } from "@/hooks/use-entity-contacts";
 // services
 import entityContactService, { type TEntityContactPayload } from "@/services/entity-contact.service";
 // local imports
-import { formatTelefone, toCampoDeData, telefoneInvalido } from "./helpers";
+import { formatTelefone, telefoneInvalido } from "./helpers";
+import {
+  buildFormularioInicial,
+  toFormulario,
+  type TFormulario,
+} from "@/components/entity-contacts/formulario-do-contato";
 import { AvisoDeRepetido } from "./aviso-de-repetido";
 import { SeletorDeSistemas } from "./seletor-de-sistemas";
-
-type TFormulario = {
-  name: string;
-  entity_id: string;
-  type_id: string;
-  email: string;
-  phone: string;
-  birth_date: string;
-  notes: string;
-  is_active: boolean;
-  receive_messages: boolean;
-  project_ids: string[];
-};
-
-const FORMULARIO_VAZIO: TFormulario = {
-  name: "",
-  entity_id: "",
-  type_id: "",
-  email: "",
-  phone: "",
-  birth_date: "",
-  notes: "",
-  is_active: true,
-  receive_messages: true,
-  project_ids: [],
-};
-
-function toFormulario(contact: TEntityContact | null | undefined, entidadePadrao: string): TFormulario {
-  if (!contact) return { ...FORMULARIO_VAZIO, entity_id: entidadePadrao };
-  return {
-    name: contact.name ?? "",
-    entity_id: contact.entity_id ?? entidadePadrao,
-    type_id: contact.type_id ?? "",
-    email: contact.email ?? "",
-    phone: contact.phone ?? "",
-    birth_date: toCampoDeData(contact.birth_date),
-    notes: contact.notes ?? "",
-    is_active: contact.is_active ?? true,
-    receive_messages: contact.receive_messages ?? true,
-    project_ids: contact.project_ids ?? [],
-  };
-}
 
 /** `phone_digits` é derivado no servidor — o cliente nunca o envia. */
 function buildPayload(form: TFormulario): TEntityContactPayload {
@@ -100,6 +63,8 @@ type Props = {
    * volta a não identificar ninguém.
    */
   telefoneInicial?: string;
+  /** E-mail já conhecido (o que o cliente informou no chat do site). */
+  emailInicial?: string;
   onSaved: (contact: TEntityContact) => void;
 };
 
@@ -117,6 +82,7 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
     travarEntidade = false,
     nomeInicial,
     telefoneInicial,
+    emailInicial,
     onSaved,
   } = props;
 
@@ -129,17 +95,15 @@ export const ContatoFormModal = observer(function ContatoFormModal(props: Props)
 
   useEffect(() => {
     if (!open) return;
-    const inicial = toFormulario(contact, entityId ?? "");
-    // Ao EDITAR, o cadastro manda; os valores sugeridos só preenchem o que
-    // estaria em branco num cadastro novo.
     setErroDeSistemas(undefined);
-    if (contact) return setForm(inicial);
-    setForm({
-      ...inicial,
-      name: nomeInicial || inicial.name,
-      phone: formatTelefone(telefoneInicial || inicial.phone),
-    });
-  }, [open, contact, entityId, nomeInicial, telefoneInicial]);
+    setForm(
+      buildFormularioInicial({
+        contact,
+        entityId: entityId ?? "",
+        sugestao: { name: nomeInicial, email: emailInicial, phone: telefoneInicial },
+      })
+    );
+  }, [open, contact, entityId, nomeInicial, emailInicial, telefoneInicial]);
 
   const alterar = <K extends keyof TFormulario>(campo: K, valor: TFormulario[K]) =>
     setForm((atual) => ({ ...atual, [campo]: valor }));

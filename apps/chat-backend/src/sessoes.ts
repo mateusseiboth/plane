@@ -24,6 +24,7 @@ export function serializeSession(s: any, agora: Date = new Date()) {
     contact_email: s.contact?.email ?? null,
     contact_entity_id: s.contact?.entityId ?? null,
     client_phone: s.clientPhone ?? null,
+    client_email: s.clientEmail ?? null,
     status: s.status,
     queue_id: s.queueId ?? null,
     assigned_attendant_id: s.assignedAttendantId ?? null,

@@ -25,6 +25,8 @@ type Props = {
   onChange: (contato: TEntityContact | null) => void;
   nomeInicial?: string | null;
   telefoneInicial?: string | null;
+  /** E-mail do cliente: abre o cadastro preenchido e já busca quem tem esse e-mail. */
+  emailInicial?: string | null;
   error?: string;
 };
 
@@ -34,8 +36,16 @@ type Props = {
  * É o mesmo cadastro das entidades e da visita técnica. O modal de encerramento
  * do chat tem a mesma busca embutida; ver pendência em .claude/ligacoes-freepbx.md.
  */
-export function SeletorDeContato({ workspaceSlug, value, onChange, nomeInicial, telefoneInicial, error }: Props) {
-  const [busca, setBusca] = useState("");
+export function SeletorDeContato({
+  workspaceSlug,
+  value,
+  onChange,
+  nomeInicial,
+  telefoneInicial,
+  emailInicial,
+  error,
+}: Props) {
+  const [busca, setBusca] = useState(emailInicial ?? "");
   const [cadastroAberto, setCadastroAberto] = useState(false);
   const termo = useDebounce(busca.trim(), 300);
   const buscando = termo.length >= MINIMO_PARA_BUSCAR;
@@ -122,6 +132,7 @@ export function SeletorDeContato({ workspaceSlug, value, onChange, nomeInicial, 
         entityId={null}
         nomeInicial={nomeInicial ?? ""}
         telefoneInicial={telefoneInicial ?? ""}
+        emailInicial={emailInicial ?? ""}
         onSaved={selecionar}
       />
     </div>

@@ -92,6 +92,7 @@ export function PainelDoCadastro({ slug, apiUrl, sessao, projetos, onAtualizada 
               onChange={(contato) => void save({ entity_contact_id: contato?.id ?? "" })}
               nomeInicial={sessao.client_name}
               telefoneInicial={sessao.client_phone}
+              emailInicial={sessao.client_email}
               error={readErroDoCampo(erro, "entity_contact_id")}
             />
           </div>

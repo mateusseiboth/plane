@@ -1,7 +1,8 @@
 /**
- * Bloco de anexo do editor: um arquivo qualquer (PDF, planilha, documento)
- * enviado para o armazenamento de arquivos e mostrado como um cartão com nome,
- * tamanho e link para baixar. A imagem continua no bloco de imagem.
+ * Bloco de anexo do editor: um arquivo qualquer (PDF, planilha, vídeo,
+ * compactado) enviado para o armazenamento de arquivos e mostrado como um
+ * cartão com o nome em link para o arquivo e o tamanho. Vídeo que o navegador
+ * toca aparece no player. A imagem continua no bloco de imagem.
  */
 import type { Node } from "@tiptap/core";
 import type { TFileHandler } from "@/types";
@@ -32,6 +33,8 @@ export type InsertAttachmentComponentProps = {
 
 export type AttachmentExtensionOptions = {
   getDownloadSource: TFileHandler["getAssetDownloadSrc"];
+  /** Endereço para exibir o arquivo na página (o player do vídeo). */
+  getSource: TFileHandler["getAssetSrc"];
   upload?: TFileHandler["upload"];
 };
 

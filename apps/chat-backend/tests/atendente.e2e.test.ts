@@ -136,12 +136,45 @@ describe("dados técnicos do cliente", () => {
       fetch(`${CHAT_URL}/sessions/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ workspace_id: slug, browser_id: browserId, name: "Cliente", client_info: clientInfo }),
+        body: JSON.stringify({
+          workspace_id: slug,
+          browser_id: browserId,
+          name: "Cliente",
+          email: "cliente@prefeitura.ms.gov.br",
+          phone: "(67) 99999-0000",
+          client_info: clientInfo,
+        }),
       }).then((r) => r.json() as Promise<any>);
     const criada = await post({ versao: "4.0.1", computador: "PC-01", senha: "x" });
     expect(criada.session.client_info).toEqual({ versao: "4.0.1", computador: "PC-01" });
     const retomada = await post({ so: "Windows 10" });
     expect(retomada.session.id).toBe(criada.session.id);
     expect(retomada.session.client_info).toEqual({ versao: "4.0.1", computador: "PC-01", so: "Windows 10" });
+  });
+});
+
+describe("contato do pré-chat", () => {
+  const post = (corpo: Record<string, unknown>) =>
+    fetch(`${CHAT_URL}/sessions/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workspace_id: slug, browser_id: crypto.randomUUID(), name: "Maria", ...corpo }),
+    });
+
+  it("sem e-mail e telefone a conversa não começa, e o erro volta para cada campo", async () => {
+    const res = await post({ email: "maria@" });
+    expect(res.status).toBe(400);
+    const corpo = (await res.json()) as { errors: Array<{ path: string; message: string }> };
+    expect(corpo.errors).toEqual([
+      { path: "email", message: "E-mail inválido." },
+      { path: "phone", message: "Informe o telefone." },
+    ]);
+  });
+
+  it("a conversa guarda o e-mail e o telefone para o cadastro do responsável", async () => {
+    const res = await post({ email: "Maria@Prefeitura.ms.gov.br", phone: "(67) 3333-4444" });
+    expect(res.status).toBe(201);
+    const { session } = (await res.json()) as { session: { client_email: string; client_phone: string } };
+    expect(session).toMatchObject({ client_email: "maria@prefeitura.ms.gov.br", client_phone: "556733334444" });
   });
 });

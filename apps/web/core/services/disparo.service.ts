@@ -24,7 +24,13 @@ export type MensagemDeDisparo = {
 };
 
 /** O que vai à API: só o filtro escolhido. */
-export type FiltrosDoEnvio = { entity_type?: number; entity_id?: string; project_id?: string };
+export type FiltrosDoEnvio = {
+  entity_type?: number;
+  entity_id?: string;
+  project_id?: string;
+  /** Tipos de responsável que recebem; ausente = todos. */
+  contact_type_ids?: string[];
+};
 
 export type PreviaDoEnvio = { total: number; without_telefone: number; repetidos: number };
 
@@ -41,7 +47,12 @@ export type ExecucaoDeDisparo = {
   id: string;
   mensagem_id: string;
   titulo: string;
-  filtros: { entity_type: number | null; entity_id: string | null; project_id: string | null };
+  filtros: {
+    entity_type: number | null;
+    entity_id: string | null;
+    project_id: string | null;
+    contact_type_ids?: string[] | null;
+  };
   total: number;
   without_telefone: number;
   repetidos: number;

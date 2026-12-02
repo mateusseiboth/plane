@@ -35,6 +35,8 @@ export const CAUSA_DO_FIM = {
   PAUSA_VENCIDA: "pausa_vencida",
   FIM_DO_DIA: "fim_do_dia",
   ROBO: "robo",
+  /** O chamado aberto a partir da conversa foi concluído ou cancelado. */
+  CHAMADO: "chamado",
 } as const;
 export type CausaDoFim = (typeof CAUSA_DO_FIM)[keyof typeof CAUSA_DO_FIM];
 
@@ -60,6 +62,7 @@ const CLASSIFICADOR_POR_CAUSA: Record<CausaDoFim, Classificador> = {
   cliente: NAO_E_ABANDONO,
   fim_do_dia: NAO_E_ABANDONO,
   robo: NAO_E_ABANDONO,
+  chamado: NAO_E_ABANDONO,
   cliente_saiu: classifySaida(TIPO_ABANDONO.DURANTE_A_CONVERSA),
   inatividade: classifySaida(TIPO_ABANDONO.INATIVIDADE),
   pausa_vencida: () => TIPO_ABANDONO.NAO_VOLTOU_DA_PAUSA,
